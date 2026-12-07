@@ -395,9 +395,13 @@ export default function StudioWorkspace({
           sample_size: clampedCohort,
         }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setSimError(data.error || "Simulation failed.");
+        const errText =
+          typeof data.error === "string"
+            ? data.error
+            : `Simulation failed (HTTP ${res.status}).`;
+        setSimError(errText);
         return;
       }
       if (data.credits) setCredits(data.credits);
@@ -420,7 +424,7 @@ export default function StudioWorkspace({
       setSimulations((prev) => [record, ...prev]);
       setSelectedSim(record);
     } catch {
-      setSimError("Could not reach FastAPI engine proxy at configured FASTAPI_URL.");
+      setSimError("Network error reaching Studio /api/engine/simulate. Refresh the page and retry.");
     } finally {
       setSimLoading(false);
     }
