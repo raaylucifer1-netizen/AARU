@@ -62,14 +62,14 @@ export default function ProfileClient({
           target_industry: targetIndustry,
         }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setErrorMsg(data.error || "Unable to save profile.");
+        setErrorMsg(data.error || `Unable to save profile (HTTP ${res.status}).`);
         return;
       }
       setStatusMsg("Profile details updated securely under Supabase RLS.");
     } catch {
-      setErrorMsg("Network error updating profile.");
+      setErrorMsg("Unable to reach the Studio server. Please refresh and try again.");
     } finally {
       setSaving(false);
     }
@@ -85,9 +85,9 @@ export default function ProfileClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ mode }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setErrorMsg(data.error || "Deletion request failed.");
+        setErrorMsg(data.error || `Deletion request failed (HTTP ${res.status}).`);
         setConfirmMode(null);
         return;
       }
@@ -98,7 +98,7 @@ export default function ProfileClient({
       setStatusMsg(data.message || "All simulation data removed.");
       setConfirmMode(null);
     } catch {
-      setErrorMsg("Network error during deletion request.");
+      setErrorMsg("Unable to reach the Studio server during deletion request.");
     } finally {
       setDeleting(false);
     }
