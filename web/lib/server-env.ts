@@ -8,12 +8,13 @@ let cachedParentEnv: Record<string, string> | null = null;
 function readParentEnvFiles(): Record<string, string> {
   if (cachedParentEnv) return cachedParentEnv;
   const loaded: Record<string, string> = {};
-  if (process.env.NODE_ENV === "production") {
+  if (process.env.VERCEL === "1") {
     cachedParentEnv = loaded;
     return loaded;
   }
 
   const candidates = [
+    path.resolve(process.cwd(), "..", "backend", ".env.local"),
     path.resolve(process.cwd(), "..", "backend", ".env"),
     path.resolve(process.cwd(), "..", ".env"),
   ];
