@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import gsap from "gsap";
 import { KeyRound, Lock, ShieldCheck, Unlock, X } from "lucide-react";
+import GoldPasswordInput from "@/components/GoldPasswordInput";
 
 interface FounderIdCardProps {
   fullName: string;
@@ -413,29 +414,27 @@ export default function FounderIdCard({
                     <label className="mb-1 block font-mono text-[11px] text-[#D4AF37]">
                       New Founder Passcode
                     </label>
-                    <input
+                    <GoldPasswordInput
                       autoFocus
-                      type="password"
                       required
                       minLength={10}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Min 10 characters..."
-                      className="w-full rounded-xl border border-[#D4AF37]/30 bg-[#100f0b] px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#D4AF37]"
+                      inputClassName="rounded-xl border border-[#D4AF37]/30 bg-[#100f0b] px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#D4AF37]"
                     />
                   </div>
                   <div>
                     <label className="mb-1 block font-mono text-[11px] text-[#D4AF37]">
                       Confirm Passcode
                     </label>
-                    <input
-                      type="password"
+                    <GoldPasswordInput
                       required
                       minLength={10}
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder="Re-enter passcode"
-                      className="w-full rounded-xl border border-[#D4AF37]/30 bg-[#100f0b] px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#D4AF37]"
+                      inputClassName="rounded-xl border border-[#D4AF37]/30 bg-[#100f0b] px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#D4AF37]"
                     />
                   </div>
                 </>
@@ -450,14 +449,13 @@ export default function FounderIdCard({
                     <label className="mb-1 block font-mono text-[11px] text-[#D4AF37]">
                       Personal Founder Passcode
                     </label>
-                    <input
+                    <GoldPasswordInput
                       autoFocus
-                      type="password"
                       required
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="••••••••••••"
-                      className="w-full rounded-xl border border-[#D4AF37]/30 bg-[#100f0b] px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#D4AF37]"
+                      inputClassName="rounded-xl border border-[#D4AF37]/30 bg-[#100f0b] px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#D4AF37]"
                     />
                   </div>
                 </>
@@ -469,39 +467,36 @@ export default function FounderIdCard({
                     <label className="mb-1 block font-mono text-[11px] text-[#D4AF37]">
                       Current Passcode
                     </label>
-                    <input
+                    <GoldPasswordInput
                       autoFocus
-                      type="password"
                       required
                       value={currentPassword}
                       onChange={(e) => setCurrentPassword(e.target.value)}
-                      className="w-full rounded-xl border border-[#D4AF37]/30 bg-[#100f0b] px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#D4AF37]"
+                      inputClassName="rounded-xl border border-[#D4AF37]/30 bg-[#100f0b] px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#D4AF37]"
                     />
                   </div>
                   <div>
                     <label className="mb-1 block font-mono text-[11px] text-[#D4AF37]">
                       New Passcode (Min 10 chars)
                     </label>
-                    <input
-                      type="password"
+                    <GoldPasswordInput
                       required
                       minLength={10}
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
-                      className="w-full rounded-xl border border-[#D4AF37]/30 bg-[#100f0b] px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#D4AF37]"
+                      inputClassName="rounded-xl border border-[#D4AF37]/30 bg-[#100f0b] px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#D4AF37]"
                     />
                   </div>
                   <div>
                     <label className="mb-1 block font-mono text-[11px] text-[#D4AF37]">
                       Confirm New Passcode
                     </label>
-                    <input
-                      type="password"
+                    <GoldPasswordInput
                       required
                       minLength={10}
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
-                      className="w-full rounded-xl border border-[#D4AF37]/30 bg-[#100f0b] px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#D4AF37]"
+                      inputClassName="rounded-xl border border-[#D4AF37]/30 bg-[#100f0b] px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#D4AF37]"
                     />
                   </div>
                 </>

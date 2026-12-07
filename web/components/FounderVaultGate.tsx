@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Lock, ShieldAlert, ShieldCheck } from "lucide-react";
+import GoldPasswordInput from "@/components/GoldPasswordInput";
 
 interface FounderVaultGateProps {
   founderEmail: string;
@@ -135,16 +136,15 @@ export default function FounderVaultGate({
             <label className="mb-1.5 block font-mono text-[11px] text-[#D4AF37]">
               {hasPassword ? "Founder Passcode" : "New Founder Passcode"}
             </label>
-            <input
+            <GoldPasswordInput
               autoFocus
-              type="password"
               required
               minLength={hasPassword ? 1 : 10}
               disabled={lockSeconds > 0}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••••••"
-              className="w-full rounded-xl border border-[#D4AF37]/30 bg-[#110f0a] px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#D4AF37] disabled:opacity-50"
+              inputClassName="rounded-xl border border-[#D4AF37]/30 bg-[#110f0a] px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#D4AF37] disabled:opacity-50"
             />
           </div>
 
@@ -153,14 +153,13 @@ export default function FounderVaultGate({
               <label className="mb-1.5 block font-mono text-[11px] text-[#D4AF37]">
                 Confirm Passcode
               </label>
-              <input
-                type="password"
+              <GoldPasswordInput
                 required
                 minLength={10}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Re-enter passcode"
-                className="w-full rounded-xl border border-[#D4AF37]/30 bg-[#110f0a] px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#D4AF37]"
+                inputClassName="rounded-xl border border-[#D4AF37]/30 bg-[#110f0a] px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#D4AF37]"
               />
             </div>
           )}

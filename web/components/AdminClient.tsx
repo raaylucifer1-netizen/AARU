@@ -16,6 +16,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
+import GoldPasswordInput from "@/components/GoldPasswordInput";
 
 interface AdminUserRow {
   user_id: string;
@@ -750,38 +751,35 @@ export default function AdminClient({
             <form onSubmit={handlePasswordChange} className="space-y-3 text-xs">
               <div>
                 <label className="mb-1 block font-mono text-[#D4AF37]">Current Passcode</label>
-                <input
-                  type="password"
+                <GoldPasswordInput
                   required
                   value={curPw}
                   onChange={(e) => setCurPw(e.target.value)}
-                  className="w-full rounded-xl border border-[#D4AF37]/30 bg-[#110f0a] px-3 py-2.5 text-white"
+                  inputClassName="rounded-xl border border-[#D4AF37]/30 bg-[#110f0a] px-3 py-2.5 text-white outline-none focus:border-[#D4AF37]"
                 />
               </div>
               <div>
                 <label className="mb-1 block font-mono text-[#D4AF37]">
                   New Passcode (Min 10 chars, letter + number/symbol)
                 </label>
-                <input
-                  type="password"
+                <GoldPasswordInput
                   required
                   minLength={10}
                   value={newPw}
                   onChange={(e) => setNewPw(e.target.value)}
-                  className="w-full rounded-xl border border-[#D4AF37]/30 bg-[#110f0a] px-3 py-2.5 text-white"
+                  inputClassName="rounded-xl border border-[#D4AF37]/30 bg-[#110f0a] px-3 py-2.5 text-white outline-none focus:border-[#D4AF37]"
                 />
               </div>
               <div>
                 <label className="mb-1 block font-mono text-[#D4AF37]">
                   Confirm New Passcode
                 </label>
-                <input
-                  type="password"
+                <GoldPasswordInput
                   required
                   minLength={10}
                   value={confPw}
                   onChange={(e) => setConfPw(e.target.value)}
-                  className="w-full rounded-xl border border-[#D4AF37]/30 bg-[#110f0a] px-3 py-2.5 text-white"
+                  inputClassName="rounded-xl border border-[#D4AF37]/30 bg-[#110f0a] px-3 py-2.5 text-white outline-none focus:border-[#D4AF37]"
                 />
               </div>
 
