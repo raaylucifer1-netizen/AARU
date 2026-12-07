@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { authorizeEngineRequest, buildFastApiHeaders } from "@/lib/engine-proxy";
 import { getFastApiConfig } from "@/lib/server-env";
 
-export const maxDuration = 600;
+export const maxDuration = 300;
 
 export async function POST(request: NextRequest) {
   const { ctx, errorResponse } = await authorizeEngineRequest("simulations_remaining");
@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
       headers: buildFastApiHeaders(ctx.accessToken),
       body: JSON.stringify(forwardPayload),
       cache: "no-store",
-      signal: AbortSignal.timeout(590_000),
+      signal: AbortSignal.timeout(295_000),
     });
   } catch {
     return NextResponse.json(
