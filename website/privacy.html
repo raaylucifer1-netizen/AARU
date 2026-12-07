@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Privacy Policy — AARU India</title>
+    <meta name="description"
+        content="AARU India Privacy Policy — Strict confidentiality for product data, simulation inputs, and performance reports.">
+
+    <!-- Google Fonts: Manrope -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg: #000000;
+            --surface: #0b0b0e;
+            --surface-soft: rgba(255, 255, 255, 0.035);
+            --ink: #ffffff;
+            --body: #b8b8c2;
+            --muted: #84848f;
+            --border: rgba(255, 255, 255, 0.10);
+            --border-strong: rgba(255, 255, 255, 0.22);
+            --font-sans: 'Manrope', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        }
+
+        html {
+            scroll-behavior: smooth;
+            background: var(--bg);
+            color: var(--ink);
+            font-family: var(--font-sans);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--ink);
+            min-height: 100vh;
+            line-height: 1.75;
+        }
+
+        a {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        /* Minimal Sticky Top Navigation */
+        .privacy-topbar {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background: rgba(0, 0, 0, 0.84);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .privacy-topbar-inner {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .privacy-brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 11px;
+            font-weight: 700;
+            font-size: 0.96rem;
+            letter-spacing: -0.02em;
+            color: var(--ink);
+        }
+
+        .privacy-top-actions {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .back-app-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 999px;
+            background: #ffffff;
+            color: #050505;
+            font-size: 0.84rem;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+            transition: transform 0.18s ease, background 0.18s ease;
+        }
+
+        .back-app-btn:hover {
+            background: #e9e9ec;
+            transform: translateY(-1px);
+        }
+
+        .studio-link-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 14px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.03);
+            color: var(--body);
+            font-size: 0.82rem;
+            font-weight: 500;
+            transition: border-color 0.18s ease, color 0.18s ease, background 0.18s ease;
+        }
+
+        .studio-link-btn:hover {
+            border-color: var(--border-strong);
+            background: rgba(255, 255, 255, 0.07);
+            color: var(--ink);
+        }
+
+        /* Editorial Container */
+        .privacy-shell {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 64px 24px 112px 24px;
+            display: grid;
+            grid-template-columns: 240px minmax(0, 768px);
+            justify-content: space-between;
+            gap: 56px;
+            align-items: start;
+        }
+
+        /* Sticky Left Table of Contents */
+        .toc-rail {
+            position: sticky;
+            top: 96px;
+            padding-top: 8px;
+        }
+
+        .toc-heading {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            color: var(--muted);
+            margin-bottom: 14px;
+            padding-left: 12px;
+        }
+
+        .toc-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            border-left: 1px solid var(--border);
+        }
+
+        .toc-link {
+            display: block;
+            padding: 7px 12px;
+            margin-left: -1px;
+            border-left: 2px solid transparent;
+            font-size: 0.83rem;
+            font-weight: 500;
+            color: var(--muted);
+            line-height: 1.4;
+            transition: color 0.18s ease, border-color 0.18s ease;
+        }
+
+        .toc-link:hover {
+            color: var(--ink);
+        }
+
+        .toc-link.is-active {
+            color: var(--ink);
+            font-weight: 600;
+            border-left-color: var(--ink);
+        }
+
+        /* Main Reading Column (max-w-3xl = 768px) */
+        .editorial-main {
+            max-width: 768px;
+            width: 100%;
+        }
+
+        .editorial-hero {
+            padding-bottom: 40px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 44px;
+        }
+
+        .effective-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 13px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: var(--surface-soft);
+            color: var(--body);
+            font-size: 0.78rem;
+            font-weight: 500;
+            margin-bottom: 22px;
+        }
+
+        .editorial-title {
+            font-size: clamp(2.15rem, 4vw, 3.1rem);
+            font-weight: 700;
+            letter-spacing: -0.035em;
+            line-height: 1.12;
+            color: var(--ink);
+            margin-bottom: 18px;
+        }
+
+        .editorial-intro {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            font-size: 1.02rem;
+            color: var(--body);
+            line-height: 1.75;
+        }
+
+        /* Section Blocks */
+        .policy-section {
+            padding: 36px 0;
+            border-bottom: 1px solid var(--border);
+            scroll-margin-top: 92px;
+        }
+
+        .policy-section:last-of-type {
+            border-bottom: none;
+        }
+
+        .policy-section h2 {
+            font-size: 1.38rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            line-height: 1.3;
+            color: var(--ink);
+            margin-bottom: 18px;
+        }
+
+        .policy-section p {
+            color: var(--body);
+            font-size: 0.98rem;
+            margin-bottom: 14px;
+        }
+
+        .policy-section p:last-child {
+            margin-bottom: 0;
+        }
+
+        .policy-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            margin-top: 6px;
+        }
+
+        .policy-list li {
+            position: relative;
+            padding-left: 18px;
+            color: var(--body);
+            font-size: 0.97rem;
+            line-height: 1.72;
+        }
+
+        .policy-list li::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 0.72em;
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.55);
+        }
+
+        .policy-list li strong {
+            color: var(--ink);
+            font-weight: 600;
+        }
+
+        /* Section 1 Highlight Trust Callout Card */
+        .trust-callout {
+            display: flex;
+            align-items: flex-start;
+            gap: 16px;
+            padding: 22px 24px;
+            margin-bottom: 24px;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.045);
+            border: 1px solid var(--border-strong);
+            border-left: 3px solid #ffffff;
+        }
+
+        .trust-callout-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.09);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            color: #ffffff;
+            margin-top: 2px;
+        }
+
+        .trust-callout-title {
+            font-size: 0.96rem;
+            font-weight: 700;
+            color: var(--ink);
+            margin-bottom: 4px;
+        }
+
+        .trust-callout-text {
+            font-size: 0.92rem;
+            color: var(--body);
+            line-height: 1.65;
+            margin: 0 !important;
+        }
+
+        .contact-card {
+            margin-top: 18px;
+            padding: 20px 22px;
+            border-radius: 14px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .contact-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-size: 0.92rem;
+            color: var(--body);
+        }
+
+        .contact-row a {
+            color: var(--ink);
+            font-weight: 600;
+            text-decoration: underline;
+            text-underline-offset: 4px;
+            text-decoration-color: rgba(255, 255, 255, 0.3);
+        }
+
+        .contact-row a:hover {
+            text-decoration-color: #ffffff;
+        }
+
+        .privacy-bottom-bar {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 26px 24px 44px 24px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 14px;
+            font-size: 0.82rem;
+            color: var(--muted);
+        }
+
+        /* Responsive */
+        @media (max-width: 960px) {
+            .privacy-shell {
+                grid-template-columns: 1fr;
+                padding: 40px 20px 80px 20px;
+                gap: 32px;
+            }
+
+            .toc-rail {
+                position: static;
+                padding: 16px;
+                border-radius: 14px;
+                background: var(--surface);
+                border: 1px solid var(--border);
+            }
+
+            .toc-heading {
+                padding-left: 0;
+            }
+
+            .toc-list {
+                border-left: none;
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+                gap: 6px 12px;
+            }
+
+            .toc-link {
+                padding: 4px 0;
+                margin-left: 0;
+                border-left: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header class="privacy-topbar">
+        <div class="privacy-topbar-inner">
+            <a href="index.html" class="privacy-brand" aria-label="AARU India Home">
+                <svg viewBox="0 0 31.5 48.5" width="20" height="31" fill="none" xmlns="http://www.w3.org/2000/svg"
+                    aria-hidden="true">
+                    <path d="M21.5 0 L21.5 19.5 L31.5 19.5 L31.5 29 L10 48.5 L10 28.5 L0.5 28.5 L0.5 18.5 Z"
+                        fill="#9e9e9e" />
+                    <rect x="0.5" y="18.5" width="9" height="10" fill="#fdfdfd" />
+                    <rect x="22" y="19.5" width="9.5" height="9.5" fill="#fdfdfd" />
+                </svg>
+                <span>AARU INDIA</span>
+            </a>
+            <div class="privacy-top-actions">
+                <a href="index.html" class="back-app-btn">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="19" y1="12" x2="5" y2="12"></line>
+                        <polyline points="12 19 5 12 12 5"></polyline>
+                    </svg>
+                    <span>Back to App</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <main class="privacy-shell">
+        <aside class="toc-rail" aria-label="Privacy Policy Sections">
+            <div class="toc-heading">Contents</div>
+            <ul class="toc-list">
+                <li><a href="#confidentiality" class="toc-link is-active">1. Product Data Confidentiality</a></li>
+                <li><a href="#collection" class="toc-link">2. Information We Collect</a></li>
+                <li><a href="#usage" class="toc-link">3. How We Use Data</a></li>
+                <li><a href="#disclosure" class="toc-link">4. Disclosure</a></li>
+                <li><a href="#retention" class="toc-link">5. Retention &amp; Controls</a></li>
+                <li><a href="#security" class="toc-link">6. Security</a></li>
+                <li><a href="#contact" class="toc-link">7. Contact</a></li>
+            </ul>
+        </aside>
+
+        <article class="editorial-main">
+            <div class="editorial-hero">
+                <div class="effective-badge">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                    </svg>
+                    <span>Effective Date: December 2026</span>
+                </div>
+                <h1 class="editorial-title">Privacy Policy</h1>
+                <div class="editorial-intro">
+                    <p>
+                        At AARU India, we build intelligent market simulation and consumer intelligence tools designed to
+                        empower businesses and creators while strictly safeguarding user confidentiality.
+                    </p>
+                    <p>
+                        This Privacy Policy outlines how we collect, process, store, and protect your personal
+                        information and proprietary product data across our website, applications, and services
+                        (“Services”).
+                    </p>
+                </div>
+            </div>
+
+            <section class="policy-section" id="confidentiality">
+                <h2>1. Strict Confidentiality of Product Data &amp; Performance Reports (Zero Public Disclosure)</h2>
+
+                <div class="trust-callout" role="note" aria-label="Zero Public Disclosure Guarantee">
+                    <div class="trust-callout-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="trust-callout-title">100% Private &amp; Account-Isolated Guarantee</div>
+                        <p class="trust-callout-text">
+                            All product specifications, simulation inputs, and generated performance reports are 100%
+                            private, isolated to your account, and never made public.
+                        </p>
+                    </div>
+                </div>
+
+                <ul class="policy-list">
+                    <li>
+                        <strong>100% Private Workspace:</strong> Any product specifications, pricing models, market
+                        hypotheses, inputs, simulation parameters, or generated performance reports you create or upload
+                        on AARU India remain strictly private to your account.
+                    </li>
+                    <li>
+                        <strong>Never Made Public:</strong> We never publish, index, showcase, or expose your product
+                        data, test configurations, or generated reports to the public or any other user on the platform.
+                    </li>
+                    <li>
+                        <strong>No Unauthorized Commercial Sharing:</strong> Your proprietary business inputs and
+                        generated insights belong exclusively to you. You can trust AARU India to keep your strategic
+                        product data completely isolated and confidential.
+                    </li>
+                </ul>
+            </section>
+
+            <section class="policy-section" id="collection">
+                <h2>2. Information We Collect</h2>
+                <ul class="policy-list">
+                    <li>
+                        <strong>Account Information:</strong> Name, email address, login credentials, and billing or
+                        transaction records when you create an account.
+                    </li>
+                    <li>
+                        <strong>Product &amp; Simulation Inputs:</strong> Product specifications, target segment
+                        configurations, interrogation prompts, and test parameters entered during your sessions.
+                    </li>
+                    <li>
+                        <strong>Technical &amp; Usage Data:</strong> IP address, browser type, device details, session
+                        timestamps, and interaction logs collected automatically to maintain platform stability and
+                        security.
+                    </li>
+                </ul>
+            </section>
+
+            <section class="policy-section" id="usage">
+                <h2>3. How We Use Your Information</h2>
+                <ul class="policy-list">
+                    <li>
+                        To run simulations, execute synthetic persona sessions, and generate accurate market adoption
+                        and performance reports solely for your account.
+                    </li>
+                    <li>
+                        To authenticate your identity, secure your workspace, and prevent unauthorized access or misuse.
+                    </li>
+                    <li>
+                        To maintain, debug, and improve overall system reliability and user experience without exposing
+                        individual user data.
+                    </li>
+                </ul>
+            </section>
+
+            <section class="policy-section" id="disclosure">
+                <h2>4. Disclosure &amp; Third-Party Processing</h2>
+                <ul class="policy-list">
+                    <li>
+                        We do not sell, rent, or publicly distribute your personal data or product reports.
+                    </li>
+                    <li>
+                        Limited data is processed only through trusted infrastructure and AI service providers (such as
+                        cloud hosting, database, and inference partners) strictly under confidentiality obligations
+                        solely to operate the Services.
+                    </li>
+                    <li>
+                        Information may be disclosed only if legally required by valid government authorities or to
+                        protect the security and rights of our platform and users.
+                    </li>
+                </ul>
+            </section>
+
+            <section class="policy-section" id="retention">
+                <h2>5. Data Retention &amp; Deletion Controls</h2>
+                <ul class="policy-list">
+                    <li>
+                        <strong>User-Controlled Retention:</strong> Your saved product specifications and generated
+                        reports remain in your private workspace until you choose to delete them.
+                    </li>
+                    <li>
+                        <strong>Account &amp; Data Deletion:</strong> You can delete specific reports, clear session
+                        inputs, or request full account deletion at any time. Once deleted, records are permanently
+                        purged from active systems within 30 days (excluding legally mandated billing/audit records).
+                    </li>
+                </ul>
+            </section>
+
+            <section class="policy-section" id="security">
+                <h2>6. Data Security</h2>
+                <p>
+                    We implement industry-standard encryption in transit and at rest, strict access controls, and
+                    isolated tenant storage to protect your product specifications and reports against unauthorized
+                    access, alteration, or disclosure.
+                </p>
+            </section>
+
+            <section class="policy-section" id="contact">
+                <h2>7. Your Rights &amp; Contact</h2>
+                <p>
+                    You have the right to access, export, update, or permanently delete your personal and product data
+                    at any time from your account settings or by contacting our support team.
+                </p>
+                <div class="contact-card">
+                    <div class="contact-row">
+                        <span>Support &amp; Privacy Requests</span>
+                        <a href="https://aaru-india.vercel.app/#contact">support on aaru-india.vercel.app</a>
+                    </div>
+                    <div class="contact-row">
+                        <span>Direct Founding Team</span>
+                        <span>
+                            <a href="mailto:raaylucifer1@gmail.com">raaylucifer1@gmail.com</a> ·
+                            <a href="mailto:kumarikashish627@gmail.com">kumarikashish627@gmail.com</a>
+                        </span>
+                    </div>
+                </div>
+            </section>
+        </article>
+    </main>
+
+    <footer class="privacy-bottom-bar">
+        <div>© 2026 AARU INDIA • The Next Layer of Intelligence. All rights reserved.</div>
+        <a href="index.html" class="studio-link-btn">← Return to AARU India</a>
+    </footer>
+
+    <script>
+        (function () {
+            const links = Array.from(document.querySelectorAll(".toc-link"));
+            const sections = Array.from(document.querySelectorAll(".policy-section"));
+            if (!links.length || !sections.length) return;
+
+            const setActive = (id) => {
+                links.forEach((l) => {
+                    l.classList.toggle("is-active", l.getAttribute("href") === `#${id}`);
+                });
+            };
+
+            if ("IntersectionObserver" in window) {
+                const observer = new IntersectionObserver(
+                    (entries) => {
+                        const visible = entries
+                            .filter((e) => e.isIntersecting)
+                            .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+                        if (visible.length) setActive(visible[0].target.id);
+                    },
+                    { rootMargin: "-90px 0px -60% 0px", threshold: [0, 0.25] }
+                );
+                sections.forEach((s) => observer.observe(s));
+            }
+        })();
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,144 @@
+{% extends "base_studio.html" %}
+
+{% block extra_head %}
+<style>
+    table.adm-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+    }
+    .adm-table th, .adm-table td {
+        padding: 11px 10px;
+        text-align: left;
+        border-bottom: 1px solid var(--border);
+    }
+    .adm-table th {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+    }
+    .pill-ok { color: var(--ok); font-weight: 600; }
+    .pill-err { color: var(--err); font-weight: 600; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:14px;margin-bottom:22px;flex-wrap:wrap;">
+    <div>
+        <h1 style="font-size:26px;font-weight:600;letter-spacing:-0.025em;">Founders Operations Console</h1>
+        <p style="font-size:14px;color:var(--muted);margin-top:4px;">Privacy-safe governance: aggregates, quotas, plans &amp; audit logs only. Private simulation specs remain locked.</p>
+    </div>
+    <button type="button" id="reloadAdminBtn" class="btn btn-sm">Refresh Telemetry</button>
+</div>
+
+<div class="grid-3" id="adminSummary" style="margin-bottom:20px;">
+    <div class="card"><div class="label">Total Registered Users</div><div class="metric-val" id="sumUsers">—</div></div>
+    <div class="card"><div class="label">Pro / Enterprise Tenants</div><div class="metric-val" id="sumPaid">—</div></div>
+    <div class="card"><div class="label">Total Simulations Run</div><div class="metric-val" id="sumSims">—</div></div>
+</div>
+
+<div id="adminToast" class="toast"></div>
+
+<section class="card" style="overflow-x:auto;margin-bottom:20px;">
+    <h2 style="font-size:16px;font-weight:600;margin-bottom:14px;">Tenant Directory &amp; Quota Moderation</h2>
+    <table class="adm-table">
+        <thead>
+            <tr>
+                <th>User Email</th>
+                <th>Role / Status</th>
+                <th>Plan</th>
+                <th>Credits (Sim / Chat / FG)</th>
+                <th>Activity</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody id="adminUsersBody">
+            <tr><td colspan="6" style="color:var(--muted);">Loading telemetry...</td></tr>
+        </tbody>
+    </table>
+</section>
+
+<section class="card">
+    <h2 style="font-size:16px;font-weight:600;margin-bottom:12px;">Recent Security &amp; Admin Audit Logs</h2>
+    <div id="adminLogs" style="font-size:12px;color:var(--muted);">Loading...</div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+    const toast = document.getElementById("adminToast");
+    function notify(msg, type = "ok") {
+        toast.textContent = msg;
+        toast.className = `toast show ${type}`;
+    }
+
+    async function loadAdmin() {
+        const res = await fetch("/api/admin/overview", { credentials: "include" });
+        const data = await res.json();
+        if (!res.ok) {
+            notify(data.detail || "Unable to load admin telemetry.", "err");
+            return;
+        }
+        document.getElementById("sumUsers").textContent = data.summary.total_users;
+        document.getElementById("sumPaid").textContent = data.summary.active_pro_or_enterprise;
+        document.getElementById("sumSims").textContent = data.summary.total_simulations_run;
+
+        const tbody = document.getElementById("adminUsersBody");
+        const users = data.users || [];
+        if (!users.length) {
+            tbody.innerHTML = `<tr><td colspan="6" style="color:var(--muted);">No registered profiles yet.</td></tr>`;
+        } else {
+            tbody.innerHTML = users.map((u) => `
+                <tr>
+                    <td>
+                        <div style="font-weight:600;">${u.email}</div>
+                        <div style="font-size:11px;color:var(--dim);">${u.full_name || "—"} ${u.company_name ? "• " + u.company_name : ""}</div>
+                    </td>
+                    <td>
+                        <div>${u.system_role}</div>
+                        <div class="${u.is_suspended ? 'pill-err' : 'pill-ok'}" style="font-size:11px;">${u.is_suspended ? "SUSPENDED" : "ACTIVE"}</div>
+                    </td>
+                    <td>
+                        <select class="select" style="padding:5px 8px;font-size:12px;width:130px;" onchange="updateUser('${u.user_id}', {plan_tier: this.value})">
+                            <option value="free" ${u.plan_tier === 'free' ? 'selected' : ''}>free</option>
+                            <option value="founder_pro" ${u.plan_tier === 'founder_pro' ? 'selected' : ''}>founder_pro</option>
+                            <option value="enterprise" ${u.plan_tier === 'enterprise' ? 'selected' : ''}>enterprise</option>
+                        </select>
+                    </td>
+                    <td>${u.simulations_remaining ?? 0} / ${u.interviews_remaining ?? 0} / ${u.focus_groups_remaining ?? 0}</td>
+                    <td style="font-size:12px;color:var(--muted);">${u.total_simulations} sims &bull; ${u.total_interviews} chats</td>
+                    <td style="display:flex;gap:6px;flex-wrap:wrap;">
+                        <button class="btn btn-sm" onclick="updateUser('${u.user_id}', {simulations_remaining: ${(u.simulations_remaining ?? 0) + 5}})">+5 Sim</button>
+                        <button class="btn btn-sm" onclick="updateUser('${u.user_id}', {is_suspended: ${!u.is_suspended}})">${u.is_suspended ? "Restore" : "Suspend"}</button>
+                    </td>
+                </tr>
+            `).join("");
+        }
+
+        const logsEl = document.getElementById("adminLogs");
+        const logs = data.audit_logs || [];
+        logsEl.innerHTML = logs.length
+            ? logs.map((l) => `<div style="padding:6px 0;border-bottom:1px solid var(--border);"><b style="color:var(--text);">${l.action}</b> &bull; ${(l.created_at || "").slice(0, 19)} &bull; <code>${JSON.stringify(l.metadata)}</code></div>`).join("")
+            : "No audit events recorded yet.";
+    }
+
+    window.updateUser = async (uid, patch) => {
+        const res = await fetch(`/api/admin/users/${uid}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            credentials: "include",
+            body: JSON.stringify(patch),
+        });
+        const data = await res.json();
+        if (!res.ok) { notify(data.detail || "Action failed.", "err"); return; }
+        notify(`Updated tenant ${uid}`, "ok");
+        loadAdmin();
+    };
+
+    document.getElementById("reloadAdminBtn").addEventListener("click", loadAdmin);
+    loadAdmin();
+})();
+</script>
+{% endblock %}

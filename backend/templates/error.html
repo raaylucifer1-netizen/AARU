@@ -1,0 +1,14 @@
+{% extends "base_studio.html" %}
+{% block body %}
+<div style="min-height:100vh;display:grid;place-items:center;padding:24px;">
+    <div class="card" style="max-width:480px;width:100%;text-align:center;padding:34px;">
+        <div style="font-size:13px;letter-spacing:0.1em;color:var(--err);text-transform:uppercase;margin-bottom:8px;">HTTP {{ code | default(403) }}</div>
+        <h1 style="font-size:24px;margin-bottom:10px;">{{ title | default("Access Restricted") }}</h1>
+        <p style="font-size:14px;color:var(--muted);line-height:1.6;margin-bottom:24px;">{{ message }}</p>
+        <div style="display:flex;gap:12px;justify-content:center;">
+            <a href="/studio" class="btn btn-primary">Return to Studio</a>
+            <a href="/login" class="btn">Switch Account</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

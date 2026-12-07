@@ -1,0 +1,2116 @@
+"use client";
+
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import gsap from "gsap";
+import {
+  Activity,
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  Cpu,
+  Database,
+  FileText,
+  History,
+  MessageSquare,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Plus,
+  Send,
+  Shield,
+  Sparkles,
+  Users,
+  X,
+} from "lucide-react";
+import type {
+  EngineToolId,
+  FocusGroupRecord,
+  InterviewChatRecord,
+  ProfileRow,
+  SimulationRecord,
+  SubscriptionRow,
+  UsageCreditsRow,
+} from "@/lib/types";
+
+interface StudioWorkspaceProps {
+  profile: ProfileRow;
+  subscription: SubscriptionRow;
+  initialCredits: UsageCreditsRow;
+  initialSimulations: SimulationRecord[];
+  initialInterviews: InterviewChatRecord[];
+  initialFocusGroups: FocusGroupRecord[];
+  initialTool?: EngineToolId;
+  prefillCategory?: string;
+  prefillSub?: string;
+}
+
+const SECTOR_SUBCATEGORIES: Record<string, string[]> = {
+  "Food, Beverage & FMCG": ["Functional RTD Beverages", "Healthy Snacks", "Dairy & Protein", "Packaged Staples"],
+  "Beauty, Personal Care & Cosmetics": ["Active Skincare", "Haircare & Scalp", "Clean Makeup", "Fragrances"],
+  "Fashion, Apparel & Lifestyle": ["Athleisure & Activewear", "D2C Footwear", "Ethnic Fusion", "Everyday Essentials"],
+  "Electronics & Consumer Technology": ["Audio & Wearables", "Smart Home IoT", "Computing Accessories", "Mobile Devices"],
+  "Home Appliances & Kitchen": ["Smart Kitchen", "Air & Water Purifiers", "Energy-Efficient Cooling"],
+  "Automotive & Mobility": ["Electric Two-Wheelers", "EV Accessories", "Connected Car Tech"],
+  "Healthcare, Medical & Pharmaceuticals": ["Preventive Nutraceuticals", "Home Diagnostics", "Ayurvedic Formulations"],
+  "FinTech & Digital Payments": ["UPI & Micro-Credit", "WealthTech App", "SMB Neo-Banking"],
+  "EdTech & E-Learning": ["AI Skill Upskilling", "Test Prep Cohort", "K-12 Interactive"],
+  "SaaS & Enterprise Software": ["AI Workflow Copilot", "SMB ERP & Billing", "Developer Infrastructure"],
+  "Other / Emerging Category": ["Custom D2C Concept", "Consumer Hardware", "Subscription Service"],
+};
+
+const INDUSTRIES = Object.keys(SECTOR_SUBCATEGORIES);
+
+const TOOLS: Array<{
+  id: EngineToolId;
+  num: string;
+  label: string;
+  shortLabel: string;
+  shortDesc: string;
+  icon: React.ComponentType<{ className?: string }>;
+}> = [
+  {
+    id: "adoption",
+    num: "1",
+    label: "Market Adoption & Elasticity",
+    shortLabel: "Adoption",
+    shortDesc: "5-Pillar Consumer Verdict",
+    icon: Activity,
+  },
+  {
+    id: "interview",
+    num: "2",
+    label: "Synthetic Persona Interview",
+    shortLabel: "Interview",
+    shortDesc: "Live SSE Streaming Chat",
+    icon: MessageSquare,
+  },
+  {
+    id: "focus_group",
+    num: "3",
+    label: "Focus Group Lab",
+    shortLabel: "Focus Group",
+    shortDesc: "4-Round Panel Debate",
+    icon: Users,
+  },
+  {
+    id: "database",
+    num: "4",
+    label: "1.47Cr Consumer Data Query",
+    shortLabel: "Data Query",
+    shortDesc: "DuckDB 98 Parquet Shards",
+    icon: Database,
+  },
+  {
+    id: "two_tower",
+    num: "5",
+    label: "Two-Tower Neural Net",
+    shortLabel: "Two-Tower",
+    shortDesc: "Model Status & Concept Test",
+    icon: Cpu,
+  },
+];
+
+const COHORT_SCALE_TIERS = [
+  {
+    id: "tier1",
+    value: 10000,
+    title: "10,000 Personas",
+    tag: "Rapid Pulse Check",
+    subtitle: "Stratified sample from 1.47 Cr pool • Est. Time: ~3–5 seconds",
+    estSecMin: 3,
+    estSecMax: 5,
+    estLabel: "~3–5 seconds",
+  },
+  {
+    id: "tier2",
+    value: 100000,
+    title: "1,00,000 Personas",
+    tag: "1 Lakh — Deep Market Cohort",
+    subtitle: "High-precision regional & income stratification • Est. Time: ~30–60 seconds",
+    estSecMin: 30,
+    estSecMax: 60,
+    estLabel: "~30–60 seconds",
+  },
+  {
+    id: "tier3",
+    value: 1000000,
+    title: "10,00,000 Personas",
+    tag: "10 Lakh — National Macro Simulation",
+    subtitle: "1 Million real consumer profiles across Tier-1/2/3 India • Est. Time: ~2–3 minutes",
+    estSecMin: 120,
+    estSecMax: 180,
+    estLabel: "~2–3 minutes",
+  },
+  {
+    id: "tier4",
+    value: 14700000,
+    title: "1,47,00,000 Personas",
+    tag: "Full 1.47 Crore Population Scan",
+    subtitle: "100% full-scale DuckDB vectorized scan + Two-Tower neural scoring across all 98 shards • Est. Time: ~4–6 minutes",
+    estSecMin: 240,
+    estSecMax: 360,
+    estLabel: "~4–6 minutes",
+  },
+] as const;
+
+function estimateCohortDuration(count: number): { label: string; expectedSec: number } {
+  const matched = COHORT_SCALE_TIERS.find((t) => t.value === count);
+  if (matched) {
+    return {
+      label: matched.estLabel,
+      expectedSec: Math.round((matched.estSecMin + matched.estSecMax) / 2),
+    };
+  }
+  const expectedSec = Math.max(3, Math.round(3 + (count / 14700000) * 300));
+  if (expectedSec < 60) {
+    return { label: `~${expectedSec} seconds`, expectedSec };
+  }
+  const mins = Math.max(1, Math.round(expectedSec / 60));
+  return { label: `~${mins} min`, expectedSec };
+}
+
+function formatDurationLabel(secVal: unknown): string {
+  const sec = Number(secVal);
+  if (!Number.isFinite(sec) || sec < 0) return "—";
+  if (sec < 60) return `${sec.toFixed(1)}s`;
+  const mins = Math.floor(sec / 60);
+  const rem = Math.round(sec % 60);
+  return `${mins}m ${String(rem).padStart(2, "0")}s`;
+}
+
+function formatElapsedClock(sec: number): string {
+  const mins = Math.floor(sec / 60);
+  const rem = Math.floor(sec % 60);
+  if (mins === 0) return `00:${String(rem).padStart(2, "0")}s`;
+  return `${String(mins).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
+}
+
+export default function StudioWorkspace({
+  profile,
+  subscription,
+  initialCredits,
+  initialSimulations,
+  initialInterviews,
+  initialFocusGroups,
+  initialTool = "adoption",
+  prefillCategory = "",
+  prefillSub = "",
+}: StudioWorkspaceProps) {
+  // Collapsible Unstop/ChatGPT-style sidebar: expanded w-64 <-> minimized w-20 icon rail
+  const [sidebarExpanded, setSidebarExpanded] = useState(true);
+  const [activeTool, setActiveTool] = useState<EngineToolId>(initialTool);
+  const [credits, setCredits] = useState<UsageCreditsRow>(initialCredits);
+
+  const [simulations, setSimulations] = useState<SimulationRecord[]>(initialSimulations);
+  const [interviews, setInterviews] = useState<InterviewChatRecord[]>(initialInterviews);
+  const [focusGroups, setFocusGroups] = useState<FocusGroupRecord[]>(initialFocusGroups);
+
+  const [selectedSim, setSelectedSim] = useState<SimulationRecord | null>(null);
+  const [selectedFocus, setSelectedFocus] = useState<FocusGroupRecord | null>(null);
+
+  // Legal Drawer / Modal State
+  const [legalModal, setLegalModal] = useState<"privacy" | "terms" | null>(null);
+
+  // Progressive 1-by-1 Guided Flow (Tools 1 & 5)
+  const [stepIdx, setStepIdx] = useState(0);
+  const stepCardRef = useRef<HTMLDivElement | null>(null);
+  const subOptionRef = useRef<HTMLDivElement | null>(null);
+
+  const resolvedInitialIndustry = INDUSTRIES.includes(prefillCategory)
+    ? prefillCategory
+    : profile.target_industry && INDUSTRIES.includes(profile.target_industry)
+    ? profile.target_industry
+    : INDUSTRIES[0];
+
+  const [productName, setProductName] = useState(prefillSub || "");
+  const [brand, setBrand] = useState(profile.company_name || "AARU Venture Lab");
+  const [industry, setIndustry] = useState(resolvedInitialIndustry);
+  const [industryPicked, setIndustryPicked] = useState(true);
+  const [category, setCategory] = useState(
+    prefillCategory || SECTOR_SUBCATEGORIES[resolvedInitialIndustry][0]
+  );
+  const [priceInr, setPriceInr] = useState("499");
+  const [novelty, setNovelty] = useState<
+    "Incremental Upgrade" | "Substantial Innovation" | "Breakthrough / Radical New Category"
+  >("Substantial Innovation");
+  const [description, setDescription] = useState("");
+  const [sampleSize, setSampleSize] = useState("10000");
+
+  const [simLoading, setSimLoading] = useState(false);
+  const [simElapsedSec, setSimElapsedSec] = useState(0);
+  const [simError, setSimError] = useState("");
+
+  // Tool 2: SSE Interview State
+  const [activeChatId, setActiveChatId] = useState<string | null>(null);
+  const [chatPersonaId, setChatPersonaId] = useState("");
+  const [chatProduct, setChatProduct] = useState(prefillSub || "Millet Cold Brew");
+  const [chatPrice, setChatPrice] = useState("149");
+  const [chatQuestion, setChatQuestion] = useState("");
+  const [chatMessages, setChatMessages] = useState<
+    Array<{ role: "user" | "assistant"; content: string }>
+  >([]);
+  const [chatAnchor, setChatAnchor] = useState<Record<string, unknown> | null>(null);
+  const [chatStreaming, setChatStreaming] = useState(false);
+  const [chatError, setChatError] = useState("");
+  const chatEndRef = useRef<HTMLDivElement | null>(null);
+
+  // Tool 3: Focus Group State
+  const [fgProduct, setFgProduct] = useState("Smart UPI Expense Ring");
+  const [fgPrice, setFgPrice] = useState("4999");
+  const [fgTopic, setFgTopic] = useState(
+    "Would you adopt a wearable ₹4,999 UPI ring over your smartphone in daily Indian commerce?"
+  );
+  const [fgLoading, setFgLoading] = useState(false);
+  const [fgError, setFgError] = useState("");
+
+  // Tool 4: 1.47Cr Persona Database State
+  const [dbCity, setDbCity] = useState("");
+  const [dbOcc, setDbOcc] = useState("");
+  const [dbGender, setDbGender] = useState("");
+  const [dbRows, setDbRows] = useState<Array<Record<string, unknown>>>([]);
+  const [dbLoading, setDbLoading] = useState(false);
+  const [dbError, setDbError] = useState("");
+
+  const totalSteps = 6;
+
+  // GSAP upward slide + smooth center scroll when question advances
+  useEffect(() => {
+    if (stepCardRef.current) {
+      gsap.fromTo(
+        stepCardRef.current,
+        { y: 24, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.35, ease: "power3.out" }
+      );
+      stepCardRef.current.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, [stepIdx, activeTool]);
+
+  useEffect(() => {
+    if (subOptionRef.current && industryPicked) {
+      gsap.fromTo(
+        subOptionRef.current,
+        { x: 18, opacity: 0 },
+        { x: 0, opacity: 1, duration: 0.28, ease: "power2.out" }
+      );
+    }
+  }, [industry, industryPicked]);
+
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [chatMessages, chatStreaming]);
+
+  useEffect(() => {
+    if (!simLoading) {
+      setSimElapsedSec(0);
+      return;
+    }
+    setSimElapsedSec(0);
+    const timer = window.setInterval(() => {
+      setSimElapsedSec((prev) => prev + 1);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [simLoading]);
+
+  const roleBadgeLabel = useMemo(() => {
+    return subscription.plan_tier.replace("_", " ").toUpperCase();
+  }, [subscription.plan_tier]);
+
+  function startNewSimulation() {
+    setSelectedSim(null);
+    setSelectedFocus(null);
+    setSimError("");
+    setStepIdx(0);
+    if (activeTool !== "adoption" && activeTool !== "two_tower") {
+      setActiveTool("adoption");
+    }
+  }
+
+  function loadSavedSimulation(sim: SimulationRecord) {
+    setActiveTool("adoption");
+    setSelectedSim(sim);
+    const specs = sim.product_specs || {};
+    if (typeof specs.product_name === "string") setProductName(specs.product_name);
+    if (typeof specs.brand === "string") setBrand(specs.brand);
+    if (typeof specs.industry === "string" && INDUSTRIES.includes(specs.industry)) {
+      setIndustry(specs.industry);
+    }
+    if (typeof specs.category === "string") setCategory(specs.category);
+    if (specs.price_inr !== undefined) setPriceInr(String(specs.price_inr));
+    if (typeof specs.description === "string") setDescription(specs.description);
+  }
+
+  function goToStep(nextStep: number) {
+    const clamped = Math.max(0, Math.min(totalSteps - 1, nextStep));
+    if (clamped === stepIdx) return;
+    if (stepCardRef.current) {
+      gsap.to(stepCardRef.current, {
+        y: -14,
+        opacity: 0,
+        duration: 0.16,
+        ease: "power2.in",
+        onComplete: () => setStepIdx(clamped),
+      });
+    } else {
+      setStepIdx(clamped);
+    }
+  }
+
+  function handleStepKeyDown(e: React.KeyboardEvent) {
+    if (e.key === "Enter" && !e.shiftKey && stepIdx < totalSteps - 1) {
+      e.preventDefault();
+      if (stepIdx === 0 && !productName.trim()) {
+        setSimError("Enter a product concept name first.");
+        return;
+      }
+      setSimError("");
+      goToStep(stepIdx + 1);
+    }
+  }
+
+  async function runMarketSimulation(e?: React.FormEvent) {
+    if (e) e.preventDefault();
+    if (!productName.trim()) {
+      setSimError("Please provide a product name.");
+      goToStep(0);
+      return;
+    }
+    setSimError("");
+    setSimLoading(true);
+    try {
+      const parsedPrice = Math.max(1, Number(priceInr) || 499);
+      const rawCohort = Number(sampleSize) || 10000;
+      const clampedCohort = Math.min(14700000, Math.max(1000, Math.round(rawCohort)));
+      const res = await fetch("/api/engine/simulate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          product_name: productName.trim(),
+          brand: brand.trim() || "Brand",
+          industry,
+          category: category.trim() || industry,
+          price_inr: parsedPrice,
+          novelty,
+          description: description.trim(),
+          cohort_size: clampedCohort,
+          sample_size: clampedCohort,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setSimError(data.error || "Simulation failed.");
+        return;
+      }
+      if (data.credits) setCredits(data.credits);
+      const record: SimulationRecord = data.persisted_record || {
+        id: data.simulation_id,
+        title: productName.trim(),
+        product_specs: {
+          product_name: productName.trim(),
+          brand,
+          industry,
+          category,
+          price_inr: parsedPrice,
+          novelty,
+          description,
+        },
+        pillar_outputs: data.result,
+        status: "completed",
+        created_at: new Date().toISOString(),
+      };
+      setSimulations((prev) => [record, ...prev]);
+      setSelectedSim(record);
+    } catch {
+      setSimError("Could not reach FastAPI engine proxy at configured FASTAPI_URL.");
+    } finally {
+      setSimLoading(false);
+    }
+  }
+
+  async function sendInterviewMessage(e: React.FormEvent) {
+    e.preventDefault();
+    const q = chatQuestion.trim();
+    if (!q || chatStreaming) return;
+
+    setChatError("");
+    const priorHistory = [...chatMessages];
+    setChatMessages([
+      ...priorHistory,
+      { role: "user", content: q },
+      { role: "assistant", content: "" },
+    ]);
+    setChatQuestion("");
+    setChatStreaming(true);
+
+    try {
+      const res = await fetch("/api/engine/interview/stream", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: activeChatId,
+          persona_id: chatPersonaId.trim() || null,
+          persona_profile: chatPersonaId.trim()
+            ? null
+            : {
+                age: 28,
+                gender: "Female",
+                city: "Bengaluru",
+                state: "Karnataka",
+                occupation: "Product Manager",
+                income_inr: 1200000,
+                language: "English / Hinglish",
+              },
+          product: {
+            name: chatProduct.trim() || "Test Product",
+            category: industry,
+            price_inr: Math.max(1, Number(chatPrice) || 149),
+          },
+          question: q,
+          history: priorHistory.slice(-10),
+        }),
+      });
+
+      if (!res.ok || !res.body) {
+        const err = await res.json().catch(() => ({}));
+        setChatError(err.error || "Failed to stream persona interview.");
+        setChatMessages(priorHistory);
+        setChatStreaming(false);
+        return;
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let accumulated = "";
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const frames = buffer.split("\n\n");
+        buffer = frames.pop() ?? "";
+
+        for (const frame of frames) {
+          const line = frame.trim();
+          if (!line.startsWith("data: ")) continue;
+          const evt = JSON.parse(line.slice(6));
+          if (evt.type === "anchor") {
+            setChatAnchor(evt);
+            if (typeof evt.credits_remaining === "number") {
+              setCredits((c) => ({ ...c, interviews_remaining: evt.credits_remaining }));
+            }
+          } else if (evt.type === "token" && typeof evt.text === "string") {
+            accumulated += evt.text;
+            setChatMessages([
+              ...priorHistory,
+              { role: "user", content: q },
+              { role: "assistant", content: accumulated },
+            ]);
+          } else if (evt.type === "done" && typeof evt.full_text === "string") {
+            accumulated = evt.full_text;
+            setChatMessages([
+              ...priorHistory,
+              { role: "user", content: q },
+              { role: "assistant", content: accumulated },
+            ]);
+          } else if (evt.type === "saved" && evt.chat_id) {
+            setActiveChatId(evt.chat_id);
+            setInterviews((prev) => {
+              const nextChat: InterviewChatRecord = {
+                id: evt.chat_id,
+                simulation_id: null,
+                persona_profile: { persona_id: chatPersonaId || "auto", product: chatProduct },
+                messages: [
+                  ...priorHistory,
+                  { role: "user", content: q },
+                  { role: "assistant", content: accumulated },
+                ],
+                created_at: new Date().toISOString(),
+                updated_at: new Date().toISOString(),
+              };
+              const filtered = prev.filter((item) => item.id !== evt.chat_id);
+              return [nextChat, ...filtered];
+            });
+          }
+        }
+      }
+    } catch {
+      setChatError("Streaming connection lost. Ensure FastAPI is running on port 8000.");
+    } finally {
+      setChatStreaming(false);
+    }
+  }
+
+  async function runFocusGroup(e: React.FormEvent) {
+    e.preventDefault();
+    setFgError("");
+    setFgLoading(true);
+    try {
+      const res = await fetch("/api/engine/focus-group", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          product: {
+            name: fgProduct.trim(),
+            category: industry,
+            price_inr: Math.max(1, Number(fgPrice) || 999),
+          },
+          topic_prompts: [fgTopic.trim()],
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setFgError(data.error || "Focus group failed.");
+        return;
+      }
+      if (data.credits) setCredits(data.credits);
+      const record: FocusGroupRecord = data.persisted_record || {
+        id: data.focus_group_id,
+        simulation_id: null,
+        config: { product: { name: fgProduct, price_inr: fgPrice } },
+        transcript: data.result?.rounds_transcript || [],
+        summary: {
+          consensus: data.result?.key_consensus_findings || [],
+          divergence: data.result?.key_points_of_divergence || [],
+        },
+        created_at: new Date().toISOString(),
+      };
+      setFocusGroups((prev) => [record, ...prev]);
+      setSelectedFocus(record);
+    } catch {
+      setFgError("Unable to reach Focus Group proxy.");
+    } finally {
+      setFgLoading(false);
+    }
+  }
+
+  async function queryPersonas(e: React.FormEvent) {
+    e.preventDefault();
+    setDbError("");
+    setDbLoading(true);
+    try {
+      const payload: Record<string, unknown> = { limit: 15 };
+      if (dbCity.trim()) payload.city = dbCity.trim();
+      if (dbOcc.trim()) payload.occupation = dbOcc.trim();
+      if (dbGender) payload.gender = dbGender;
+
+      const res = await fetch("/api/engine/database/query", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setDbError(data.error || "Query failed.");
+        return;
+      }
+      setDbRows(data.personas || []);
+    } catch {
+      setDbError("Unable to query DuckDB shards via FastAPI.");
+    } finally {
+      setDbLoading(false);
+    }
+  }
+
+  function renderSimulationReport(sim: SimulationRecord) {
+    const res = sim.pillar_outputs || {};
+    const macro = (res.macro_quantitative_predictions || {}) as Record<string, unknown>;
+    const nps = (macro.nps || {}) as Record<string, unknown>;
+    const pricePerc = (macro.price_perception || {}) as Record<string, unknown>;
+    const execSummary = (res.executive_summary || {}) as Record<string, unknown>;
+    const priceCurve = (res.price_elasticity_curve || {}) as Record<string, unknown>;
+    const demo = (res.demographic_breakdown || {}) as Record<string, unknown>;
+    const fivePillars = (res.five_pillar_analysis || {}) as Record<string, unknown>;
+    const frictionActions = (res.consumer_friction_and_actions || {}) as Record<string, unknown>;
+
+    const topStates = Array.isArray(demo.top_states) && demo.top_states.length > 0
+      ? (demo.top_states as Array<Record<string, unknown>>)
+      : Array.isArray(res.geographic_interest_ranking)
+      ? (res.geographic_interest_ranking as Array<Record<string, unknown>>)
+      : [];
+    const cityTiers = Array.isArray(demo.city_tiers)
+      ? (demo.city_tiers as Array<Record<string, unknown>>)
+      : [];
+    const ageCohorts = Array.isArray(demo.age_cohorts)
+      ? (demo.age_cohorts as Array<Record<string, unknown>>)
+      : [];
+    const incomeSegments = Array.isArray(demo.income_segments)
+      ? (demo.income_segments as Array<Record<string, unknown>>)
+      : [];
+    const curvePoints = Array.isArray(priceCurve.curve_points)
+      ? (priceCurve.curve_points as Array<Record<string, unknown>>)
+      : [];
+    const frictionPoints = Array.isArray(frictionActions.friction_points)
+      ? (frictionActions.friction_points as Array<Record<string, unknown>>)
+      : [];
+    const actionRecs = Array.isArray(frictionActions.actionable_recommendations)
+      ? (frictionActions.actionable_recommendations as unknown[])
+      : [];
+    const reviews = Array.isArray(frictionActions.exemplar_reviews) && frictionActions.exemplar_reviews.length > 0
+      ? (frictionActions.exemplar_reviews as Array<Record<string, unknown>>)
+      : Array.isArray(res.qualitative_exemplar_reviews)
+      ? (res.qualitative_exemplar_reviews as Array<Record<string, unknown>>)
+      : [];
+    const brutal = (res.brutal_reality_check || {}) as Record<string, unknown>;
+
+    const intent = String(execSummary.adoption_score_pct ?? macro.blended_purchase_intent_pct ?? "—");
+    const ciBounds = Array.isArray(execSummary.confidence_interval_pct) ? execSummary.confidence_interval_pct : null;
+    const rating = String(execSummary.mean_predicted_rating ?? macro.mean_predicted_rating ?? "—");
+    const npsScore = String(execSummary.nps_score ?? nps.score ?? "—");
+    const affinity = String(execSummary.neural_affinity_score ?? macro.neural_affinity_score ?? "—");
+    const rawRuntime = res.execution_time_seconds ?? res.simulation_runtime_sec;
+    const runtimeLabel = formatDurationLabel(rawRuntime);
+    const rawEvalCount = Number(res.personas_evaluated ?? res.evaluated_sample_size ?? 0);
+    const sampleEvaluatedFormatted = rawEvalCount > 0 ? rawEvalCount.toLocaleString("en-IN") : "—";
+    const adoptersCountRaw = Number(
+      res.adopting_consumers_count ??
+        execSummary.adopting_consumers_count ??
+        macro.adopting_consumers_count ??
+        0
+    );
+    const adoptersCountFormatted =
+      adoptersCountRaw > 0 ? adoptersCountRaw.toLocaleString("en-IN") : null;
+    const modelCheckpointLabel = String(
+      res.model_checkpoint || "Two-Tower v2 (1,281,182 params)"
+    );
+    const dataSourceLabel = String(res.data_source || "98 DuckDB Parquet Shards (1.47 Cr Pool)");
+    const goNoGo = String(execSummary.go_no_go_verdict ?? "");
+    const narrative = String(execSummary.summary_narrative ?? "");
+
+    const pillarItems = [
+      { key: "pillar_1_market_adoption", title: "1. Market Adoption & Velocity" },
+      { key: "pillar_2_price_sensitivity", title: "2. Price Sensitivity & Elasticity" },
+      { key: "pillar_3_competitive_positioning", title: "3. Competitive Positioning" },
+      { key: "pillar_4_channel_launch_strategy", title: "4. Channel & GTM Launch Strategy" },
+      { key: "pillar_5_risks_and_mitigation", title: "5. Risks & Mitigation" },
+    ].filter((p) => Boolean(fivePillars[p.key]));
+
+    return (
+      <div className="mx-auto w-full max-w-4xl space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/10 bg-[#0b0b0d] p-5">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
+              <CheckCircle2 className="h-3 w-3" />
+              {activeTool === "two_tower" ? "Two-Tower Neural Vector Report" : "5-Pillar Market Report"}
+            </span>
+            <h2 className="mt-2 text-xl font-semibold tracking-tight text-white">{sim.title}</h2>
+            <p className="text-xs text-[#8e8e98]">
+              {sampleEvaluatedFormatted} profiles evaluated from 1.47 Crore (14.7 Million) Indian Consumer Profiles &bull; Saved privately ({sim.created_at.slice(0, 10)})
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={startNewSimulation}
+            className="cursor-pointer rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#050505] hover:bg-[#e7e7ec]"
+          >
+            + New Guided Simulation
+          </button>
+        </div>
+
+        {/* VERIFIED EXECUTION AUDIT TELEMETRY HEADER */}
+        <div className="grid grid-cols-2 gap-3 rounded-2xl border border-white/10 bg-[#08080a] p-4 sm:grid-cols-4">
+          <div>
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-[#8e8e98]">
+              Personas Evaluated
+            </div>
+            <div className="mt-1 font-mono text-sm font-semibold text-white">
+              {sampleEvaluatedFormatted}
+            </div>
+            <div className="text-[10px] text-emerald-300/90">
+              {adoptersCountFormatted
+                ? `${adoptersCountFormatted} projected adopters`
+                : "From 1.47 Cr Indian Pool"}
+            </div>
+          </div>
+          <div>
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-[#8e8e98]">
+              Compute Time
+            </div>
+            <div className="mt-1 font-mono text-sm font-semibold text-white">{runtimeLabel}</div>
+            <div className="text-[10px] text-[#7c7c86]">Vectorized CPU Inference</div>
+          </div>
+          <div>
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-[#8e8e98]">
+              Model Checkpoint
+            </div>
+            <div className="mt-1 truncate font-mono text-xs font-semibold text-white" title={modelCheckpointLabel}>
+              {modelCheckpointLabel}
+            </div>
+            <div className="text-[10px] text-[#7c7c86]">PyTorch Locked Weights</div>
+          </div>
+          <div>
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-[#8e8e98]">
+              Data Source
+            </div>
+            <div className="mt-1 truncate font-mono text-xs font-semibold text-white" title={dataSourceLabel}>
+              {dataSourceLabel}
+            </div>
+            <div className="text-[10px] text-[#7c7c86]">1.47 Crore Indian Profiles</div>
+          </div>
+        </div>
+
+        {(goNoGo || narrative) && (
+          <div className="rounded-2xl border border-emerald-400/25 bg-[#0d1210] p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-300">
+                Executive Verdict
+              </div>
+              {ciBounds && ciBounds.length === 2 && (
+                <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 font-mono text-[11px] text-[#c5c5ce]">
+                  95% CI: {String(ciBounds[0])}% – {String(ciBounds[1])}%
+                </span>
+              )}
+            </div>
+            {goNoGo && <div className="mt-1.5 text-base font-semibold text-white">{goNoGo}</div>}
+            {narrative && <p className="mt-2 text-xs leading-relaxed text-[#c9c9d2]">{narrative}</p>}
+          </div>
+        )}
+
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <div className="rounded-2xl border border-white/10 bg-[#0b0b0d] p-4">
+            <div className="text-[11px] uppercase tracking-wider text-[#8e8e98]">Blended Intent</div>
+            <div className="mt-1 text-2xl font-bold text-white">{intent}%</div>
+            <div className="mt-1 text-[11px] text-[#7c7c86]">
+              Cash {String(macro.cash_purchase_intent_pct ?? "—")}% / EMI {String(macro.financed_purchase_intent_pct ?? "—")}%
+            </div>
+          </div>
+          <div className="rounded-2xl border border-white/10 bg-[#0b0b0d] p-4">
+            <div className="text-[11px] uppercase tracking-wider text-[#8e8e98]">Mean Rating</div>
+            <div className="mt-1 text-2xl font-bold text-white">{rating} / 5</div>
+            <div className="mt-1 text-[11px] text-[#7c7c86]">Stage-1 Regressor</div>
+          </div>
+          <div className="rounded-2xl border border-white/10 bg-[#0b0b0d] p-4">
+            <div className="text-[11px] uppercase tracking-wider text-[#8e8e98]">Net Promoter Score</div>
+            <div className="mt-1 text-2xl font-bold text-emerald-300">{npsScore}</div>
+            <div className="mt-1 text-[11px] text-[#7c7c86]">
+              Promoters {String(nps.promoters_pct ?? "—")}%
+            </div>
+          </div>
+          <div className="rounded-2xl border border-white/10 bg-[#0b0b0d] p-4">
+            <div className="text-[11px] uppercase tracking-wider text-[#8e8e98]">Two-Tower Affinity</div>
+            <div className="mt-1 text-2xl font-bold text-white">{affinity}</div>
+            <div className="mt-1 text-[11px] text-[#7c7c86]">PyTorch Cosine Match</div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="rounded-2xl border border-white/10 bg-[#0b0b0d] p-5">
+            <h3 className="mb-3 text-sm font-semibold text-white">Price Perception Breakdown</h3>
+            <div className="space-y-2.5 text-xs">
+              {[
+                { label: "Great Value", val: Number(pricePerc.great_value_pct ?? 0), color: "bg-emerald-400" },
+                { label: "Fair Price", val: Number(pricePerc.fair_pct ?? 0), color: "bg-white" },
+                { label: "Too Expensive", val: Number(pricePerc.too_expensive_pct ?? 0), color: "bg-amber-400" },
+              ].map((bar) => (
+                <div key={bar.label}>
+                  <div className="mb-1 flex justify-between text-[#c5c5ce]">
+                    <span>{bar.label}</span>
+                    <span className="font-semibold text-white">{bar.val}%</span>
+                  </div>
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                    <div
+                      className={`h-full ${bar.color}`}
+                      style={{ width: `${Math.min(100, Math.max(0, bar.val))}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-white/10 bg-[#0b0b0d] p-5">
+            <h3 className="mb-3 text-sm font-semibold text-white">Top Resonating States</h3>
+            {topStates.length === 0 ? (
+              <p className="text-xs text-[#8e8e98]">No regional ranking returned.</p>
+            ) : (
+              <div className="space-y-2 text-xs">
+                {topStates.slice(0, 6).map((g, idx) => (
+                  <div key={idx} className="flex items-center justify-between border-b border-white/5 pb-1.5">
+                    <span className="text-[#c5c5ce]">{String(g.state ?? g.region ?? `State ${idx + 1}`)}</span>
+                    <span className="font-semibold text-white">
+                      {String(g.purchase_intent ?? g.avg_intent_pct ?? g.intent_pct ?? g.score ?? "—")}% intent
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {(priceCurve.optimal_price_inr !== undefined || curvePoints.length > 0) && (
+          <div className="rounded-2xl border border-white/10 bg-[#0b0b0d] p-5">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold text-white">Price Elasticity &amp; Revenue Sweet Spot</h3>
+              {Boolean(priceCurve.elasticity_verdict) && (
+                <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 text-[11px] text-[#c5c5ce]">
+                  {String(priceCurve.elasticity_verdict)} (Ep = {String(priceCurve.local_price_elasticity ?? "—")})
+                </span>
+              )}
+            </div>
+            <div className="mb-3 grid grid-cols-1 gap-3 text-xs sm:grid-cols-3">
+              <div className="rounded-xl border border-white/10 bg-[#121216] p-3">
+                <div className="text-[10px] uppercase tracking-wider text-[#8e8e98]">Proposed Price</div>
+                <div className="mt-1 text-base font-bold text-white">
+                  ₹{Number(priceCurve.current_price_inr ?? 0).toLocaleString("en-IN")}
+                </div>
+              </div>
+              <div className="rounded-xl border border-emerald-400/25 bg-emerald-500/10 p-3">
+                <div className="text-[10px] uppercase tracking-wider text-emerald-300">Optimal Revenue Price</div>
+                <div className="mt-1 text-base font-bold text-white">
+                  ₹{Number(priceCurve.optimal_price_inr ?? 0).toLocaleString("en-IN")}
+                </div>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-[#121216] p-3">
+                <div className="text-[10px] uppercase tracking-wider text-[#8e8e98]">Max Volume Price</div>
+                <div className="mt-1 text-base font-bold text-white">
+                  ₹{Number(priceCurve.volume_penetration_price_inr ?? 0).toLocaleString("en-IN")}
+                </div>
+              </div>
+            </div>
+            {Boolean(priceCurve.margin_vs_volume_tradeoff) && (
+              <p className="mb-3 text-xs text-[#b5b5be]">{String(priceCurve.margin_vs_volume_tradeoff)}</p>
+            )}
+            {curvePoints.length > 0 && (
+              <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-5">
+                {curvePoints.slice(0, 5).map((pt, idx) => (
+                  <div key={idx} className="rounded-xl border border-white/10 bg-[#121216] p-2.5">
+                    <div className="font-mono text-[11px] font-semibold text-white">
+                      ₹{Number(pt.price_inr ?? pt.price ?? 0).toLocaleString("en-IN")}
+                    </div>
+                    <div className="mt-1 text-[11px] text-emerald-300">
+                      {String(pt.demand_intent_pct ?? pt.adoption_pct ?? pt.intent_pct ?? "—")}% intent
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {(cityTiers.length > 0 || ageCohorts.length > 0 || incomeSegments.length > 0) && (
+          <div className="rounded-2xl border border-white/10 bg-[#0b0b0d] p-5">
+            <h3 className="mb-3 text-sm font-semibold text-white">Demographic Cohort Breakdown</h3>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+              {[
+                { title: "City Tiers", rows: cityTiers },
+                { title: "Age Cohorts", rows: ageCohorts },
+                { title: "Income Segments", rows: incomeSegments },
+              ].map((group) => (
+                <div key={group.title} className="rounded-xl border border-white/10 bg-[#121216] p-3.5 text-xs">
+                  <div className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-[#8e8e98]">
+                    {group.title}
+                  </div>
+                  {group.rows.length === 0 ? (
+                    <p className="text-[#7c7c86]">No cohort data.</p>
+                  ) : (
+                    <div className="space-y-1.5">
+                      {group.rows.slice(0, 5).map((row, idx) => (
+                        <div key={idx} className="flex items-center justify-between gap-2 border-b border-white/5 pb-1">
+                          <span className="truncate text-[#c5c5ce]">{String(row.segment ?? `Segment ${idx + 1}`)}</span>
+                          <span className="shrink-0 font-semibold text-white">{String(row.adoption_pct ?? "—")}%</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {pillarItems.length > 0 && (
+          <div className="rounded-2xl border border-white/10 bg-[#0b0b0d] p-5">
+            <h3 className="mb-3 text-sm font-semibold text-white">5-Pillar Deep Analysis</h3>
+            <div className="grid grid-cols-1 gap-3 text-xs md:grid-cols-2">
+              {pillarItems.map((p) => (
+                <div key={p.key} className="rounded-xl border border-white/10 bg-[#121216] p-3.5">
+                  <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
+                    {p.title}
+                  </div>
+                  <p className="leading-relaxed text-[#d7d7de]">{String(fivePillars[p.key])}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {(frictionPoints.length > 0 || actionRecs.length > 0) && (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {frictionPoints.length > 0 && (
+              <div className="rounded-2xl border border-white/10 bg-[#0b0b0d] p-5">
+                <h3 className="mb-3 text-sm font-semibold text-white">Consumer Friction Points</h3>
+                <div className="space-y-2.5 text-xs">
+                  {frictionPoints.slice(0, 4).map((fp, i) => (
+                    <div key={i} className="rounded-xl border border-white/10 bg-[#121216] p-3">
+                      <div className="mb-1 flex items-center justify-between gap-2">
+                        <span className="font-semibold text-white">{String(fp.title ?? `Risk ${i + 1}`)}</span>
+                        {Boolean(fp.severity) && (
+                          <span className="rounded-full border border-amber-400/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-300">
+                            {String(fp.severity)}
+                          </span>
+                        )}
+                      </div>
+                      <p className="leading-relaxed text-[#b5b5be]">{String(fp.detail ?? "")}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            {actionRecs.length > 0 && (
+              <div className="rounded-2xl border border-white/10 bg-[#0b0b0d] p-5">
+                <h3 className="mb-3 text-sm font-semibold text-white">Actionable Playbook Recommendations</h3>
+                <ul className="space-y-2 text-xs text-[#d7d7de]">
+                  {actionRecs.slice(0, 6).map((rec, i) => (
+                    <li key={i} className="flex items-start gap-2 rounded-xl border border-white/10 bg-[#121216] p-3">
+                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                      <span className="leading-relaxed">{String(rec)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
+
+        {Object.keys(brutal).length > 0 && (
+          <div className="rounded-2xl border border-white/10 bg-[#0b0b0d] p-5">
+            <h3 className="mb-2 text-sm font-semibold text-white">Strategic Reality Check</h3>
+            <div className="grid grid-cols-1 gap-3 text-xs text-[#c9c9d2] sm:grid-cols-2">
+              {Object.entries(brutal)
+                .slice(0, 6)
+                .map(([k, v]) => (
+                  <div key={k} className="rounded-xl border border-white/10 bg-[#121216] p-3">
+                    <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[#8e8e98]">
+                      {k.replace(/_/g, " ")}
+                    </div>
+                    <div className="leading-relaxed text-white">
+                      {Array.isArray(v)
+                        ? v.join(" • ")
+                        : typeof v === "object" && v !== null
+                        ? JSON.stringify(v)
+                        : String(v)}
+                    </div>
+                  </div>
+                ))}
+            </div>
+          </div>
+        )}
+
+        {reviews.length > 0 && (
+          <div className="rounded-2xl border border-white/10 bg-[#0b0b0d] p-5">
+            <h3 className="mb-3 text-sm font-semibold text-white">Exemplar Consumer Reactions</h3>
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              {reviews.slice(0, 4).map((rev, i) => (
+                <div key={i} className="rounded-xl border border-white/10 bg-[#121216] p-3.5 text-xs">
+                  <div className="mb-1 font-semibold text-white">
+                    {String(rev.exemplar_role ?? rev.persona_id ?? `Persona ${i + 1}`)}
+                  </div>
+                  <p className="leading-relaxed text-[#b5b5be]">
+                    {String(rev.qualitative_review ?? rev.verdict ?? rev.summary ?? JSON.stringify(rev))}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <details className="rounded-2xl border border-white/10 bg-[#0b0b0d] p-5">
+          <summary className="cursor-pointer text-xs font-semibold text-[#9a9aa3] hover:text-white">
+            Inspect Full Raw 5-Pillar JSON Payload
+          </summary>
+          <pre className="mt-3 max-h-[380px] overflow-auto rounded-xl bg-[#050505] p-4 text-xs leading-relaxed text-[#c9c9d2]">
+            {JSON.stringify(res, null, 2)}
+          </pre>
+        </details>
+      </div>
+    );
+  }
+
+  function renderProgressiveGuide() {
+    const subOptions = SECTOR_SUBCATEGORIES[industry] || SECTOR_SUBCATEGORIES["Other / Emerging Category"];
+
+    return (
+      <div className="mx-auto flex w-full max-w-3xl flex-col items-center justify-center py-4">
+        {/* TWO-TOWER CONCEPT MATCHER BANNER WHEN MODE 5 IS ACTIVE */}
+        {activeTool === "two_tower" && (
+          <div className="mb-5 w-full rounded-2xl border border-white/10 bg-[#0b0b0d] p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-xs font-semibold text-white">
+                <Cpu className="h-4 w-4 text-emerald-300" />
+                <span>Two-Tower Neural Concept Alignment</span>
+              </div>
+              <span className="rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-300">
+                14.7M PERSONA EMBEDDINGS
+              </span>
+            </div>
+            <p className="mt-2 text-xs text-[#9a9aa3]">
+              Tests product feature resonance and cosine affinity across demographically calibrated Indian households.
+            </p>
+          </div>
+        )}
+
+        {/* HORIZONTAL STEPPER PROGRESS BAR */}
+        <div className="mb-5 flex w-full items-center gap-2 overflow-x-auto pb-1">
+          {["Concept", "Sector & Mode", "Sub-Category", "Price", "Novelty", "Launch"].map(
+            (label, idx) => (
+              <button
+                key={label}
+                type="button"
+                onClick={() => goToStep(idx)}
+                className={`flex shrink-0 cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition ${
+                  stepIdx === idx
+                    ? "border-white bg-white text-[#050505]"
+                    : stepIdx > idx
+                    ? "border-emerald-400/35 bg-emerald-500/10 text-emerald-300"
+                    : "border-white/10 bg-[#0b0b0d] text-[#7c7c86] hover:text-white"
+                }`}
+              >
+                <span>{idx + 1}.</span>
+                <span>{label}</span>
+              </button>
+            )
+          )}
+        </div>
+
+        {/* ONE-QUESTION-AT-A-TIME CENTERED CARD */}
+        <div
+          ref={stepCardRef}
+          onKeyDown={handleStepKeyDown}
+          className="w-full rounded-2xl border border-white/12 bg-[#0b0b0d] p-7 shadow-2xl"
+        >
+          <div className="mb-4 flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-[#8e8e98]">
+            <span>
+              {activeTool === "two_tower"
+                ? "Two-Tower Concept Alignment"
+                : "Guided Simulation Intake"}
+            </span>
+            <span>
+              Question {stepIdx + 1} of {totalSteps}
+            </span>
+          </div>
+
+          {simError && (
+            <div className="mb-4 rounded-xl border border-red-400/30 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-300">
+              {simError}
+            </div>
+          )}
+
+          {stepIdx === 0 && (
+            <div>
+              <h2 className="text-xl font-semibold text-white">
+                What product or concept are you testing?
+              </h2>
+              <p className="mt-1 text-sm text-[#9a9aa3]">
+                Type a clear concept name and press <kbd className="rounded bg-white/10 px-1.5 py-0.5 text-xs">Enter</kbd> to advance smoothly.
+              </p>
+              <input
+                autoFocus
+                type="text"
+                value={productName}
+                onChange={(e) => setProductName(e.target.value)}
+                placeholder="e.g. Zero-Sugar Millet Protein Cold Brew"
+                className="mt-5 w-full rounded-xl border border-white/15 bg-[#121216] px-4 py-3 text-base text-white outline-none focus:border-white/40"
+              />
+            </div>
+          )}
+
+          {/* HORIZONTAL SIDE-BY-SIDE OPTION 1 -> REVEALS OPTION 2 NEXT TO IT */}
+          {stepIdx === 1 && (
+            <div>
+              <h2 className="text-xl font-semibold text-white">
+                Select Brand, Industry Sector &amp; Segment
+              </h2>
+              <p className="mt-1 text-sm text-[#9a9aa3]">
+                Choosing Option 1 (Sector) reveals Option 2 (Sub-Segment) horizontally next to it.
+              </p>
+
+              <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[#8e8e98]">
+                    Option 1 — Industry Sector
+                  </label>
+                  <select
+                    value={industry}
+                    onChange={(e) => {
+                      const nextInd = e.target.value;
+                      setIndustry(nextInd);
+                      setIndustryPicked(true);
+                      const firstSub = SECTOR_SUBCATEGORIES[nextInd]?.[0];
+                      if (firstSub) setCategory(firstSub);
+                    }}
+                    className="w-full rounded-xl border border-white/15 bg-[#121216] px-4 py-3 text-sm text-white outline-none focus:border-white/40"
+                  >
+                    {INDUSTRIES.map((ind) => (
+                      <option key={ind} value={ind}>
+                        {ind}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {industryPicked && (
+                  <div ref={subOptionRef}>
+                    <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-emerald-300">
+                      Option 2 — Target Segment
+                    </label>
+                    <select
+                      value={subOptions.includes(category) ? category : subOptions[0]}
+                      onChange={(e) => setCategory(e.target.value)}
+                      className="w-full rounded-xl border border-emerald-400/30 bg-[#121216] px-4 py-3 text-sm text-white outline-none focus:border-emerald-400"
+                    >
+                      {subOptions.map((sub) => (
+                        <option key={sub} value={sub}>
+                          {sub}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </div>
+
+              <div className="mt-4">
+                <label className="mb-1.5 block text-[11px] text-[#8e8e98]">Brand Name</label>
+                <input
+                  type="text"
+                  value={brand}
+                  onChange={(e) => setBrand(e.target.value)}
+                  placeholder="Brand name"
+                  className="w-full rounded-xl border border-white/15 bg-[#121216] px-4 py-2.5 text-sm text-white outline-none focus:border-white/40"
+                />
+              </div>
+            </div>
+          )}
+
+          {stepIdx === 2 && (
+            <div>
+              <h2 className="text-xl font-semibold text-white">
+                Refine the product category label
+              </h2>
+              <p className="mt-1 text-sm text-[#9a9aa3]">
+                Used by the Stage-1 Predictor and Two-Tower product encoder.
+              </p>
+              <input
+                autoFocus
+                type="text"
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                placeholder="e.g. Functional RTD Beverages"
+                className="mt-5 w-full rounded-xl border border-white/15 bg-[#121216] px-4 py-3 text-base text-white outline-none focus:border-white/40"
+              />
+            </div>
+          )}
+
+          {stepIdx === 3 && (
+            <div>
+              <h2 className="text-xl font-semibold text-white">
+                What is your target launch price in INR (₹)?
+              </h2>
+              <p className="mt-1 text-sm text-[#9a9aa3]">
+                Evaluates affordability &amp; EMI financing elasticity across Tier-1, Tier-2, and Tier-3 households.
+              </p>
+              <input
+                autoFocus
+                type="number"
+                min={1}
+                value={priceInr}
+                onChange={(e) => setPriceInr(e.target.value)}
+                className="mt-5 w-full rounded-xl border border-white/15 bg-[#121216] px-4 py-3 text-lg font-semibold text-white outline-none focus:border-white/40"
+              />
+            </div>
+          )}
+
+          {stepIdx === 4 && (
+            <div>
+              <h2 className="text-xl font-semibold text-white">
+                How novel is this offering in India?
+              </h2>
+              <p className="mt-1 text-sm text-[#9a9aa3]">
+                Controls Bass diffusion innovation vs. imitation parameters.
+              </p>
+              <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                {(
+                  [
+                    "Incremental Upgrade",
+                    "Substantial Innovation",
+                    "Breakthrough / Radical New Category",
+                  ] as const
+                ).map((lvl) => (
+                  <button
+                    key={lvl}
+                    type="button"
+                    onClick={() => setNovelty(lvl)}
+                    className={`flex cursor-pointer flex-col justify-between rounded-xl border p-4 text-left text-xs transition ${
+                      novelty === lvl
+                        ? "border-white bg-white/12 font-semibold text-white"
+                        : "border-white/10 bg-[#121216] text-[#a2a2ac] hover:border-white/25"
+                    }`}
+                  >
+                    <span>{lvl}</span>
+                    {novelty === lvl && <Sparkles className="mt-3 h-4 w-4 text-emerald-300" />}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {stepIdx === 5 && (() => {
+            const parsedCohort = Math.min(14700000, Math.max(1000, Math.round(Number(sampleSize) || 10000)));
+            const est = estimateCohortDuration(parsedCohort);
+            const estRemSec = Math.max(0, est.expectedSec - simElapsedSec);
+            const pctComplete = simLoading
+              ? Math.min(95, Math.max(8, Math.round((simElapsedSec / Math.max(est.expectedSec, 1)) * 100)))
+              : 0;
+            const pipelineStages = [
+              "Querying DuckDB 98 Parquet Shards (Stratified Demographic Extraction)",
+              "Running Two-Tower Neural Network Forward Inference (Batch Vectorized)",
+              "Computing Price Elasticity & City-Tier Adoption Curves",
+              "Synthesizing Grounded 5-Pillar Executive Report",
+            ];
+            const activeStageIdx =
+              pctComplete < 25 ? 0 : pctComplete < 65 ? 1 : pctComplete < 88 ? 2 : 3;
+
+            return (
+              <div>
+                <h2 className="text-xl font-semibold text-white">
+                  Core USP &amp; Synthetic Persona Cohort Size
+                </h2>
+                <p className="mt-1 text-sm text-[#9a9aa3]">
+                  Powered by <span className="text-white font-medium">1.47 Crore (14.7 Million) Indian Consumer Profiles</span> across 98 Parquet shards.
+                </p>
+
+                <textarea
+                  rows={3}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  disabled={simLoading}
+                  placeholder="15g plant protein, zero refined sugar, brewed for urban commuters..."
+                  className="mt-4 w-full rounded-xl border border-white/15 bg-[#121216] px-4 py-3 text-sm text-white outline-none focus:border-white/40 disabled:opacity-50"
+                />
+
+                {!simLoading ? (
+                  <>
+                    <div className="mt-5">
+                      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-semibold uppercase tracking-wider text-[#b5b5be]">
+                          Select Simulation Cohort Scale
+                        </span>
+                        <span className="rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">
+                          Selected: {parsedCohort.toLocaleString("en-IN")} Personas &bull; Est: {est.label}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                        {COHORT_SCALE_TIERS.map((tier) => {
+                          const isSelected = parsedCohort === tier.value;
+                          return (
+                            <button
+                              key={tier.id}
+                              type="button"
+                              onClick={() => setSampleSize(String(tier.value))}
+                              className={`cursor-pointer rounded-xl border p-3.5 text-left transition ${
+                                isSelected
+                                  ? "border-emerald-400 bg-emerald-500/10 shadow-[0_0_0_1px_rgba(52,211,153,0.4)]"
+                                  : "border-white/10 bg-[#121216] hover:border-white/25"
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="font-mono text-sm font-bold text-white">{tier.title}</span>
+                                <span
+                                  className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                                    isSelected
+                                      ? "bg-emerald-400 text-[#050505]"
+                                      : "bg-white/10 text-[#b5b5be]"
+                                  }`}
+                                >
+                                  {tier.tag}
+                                </span>
+                              </div>
+                              <p className="mt-1.5 text-[11px] leading-relaxed text-[#9a9aa3]">
+                                {tier.subtitle}
+                              </p>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#121216] px-3.5 py-2.5">
+                        <label className="text-xs text-[#9a9aa3]">
+                          Custom Cohort Scale (1,000 – 1,47,00,000)
+                        </label>
+                        <input
+                          type="number"
+                          min={1000}
+                          max={14700000}
+                          step={1000}
+                          value={sampleSize}
+                          onChange={(e) => setSampleSize(e.target.value)}
+                          className="w-40 rounded-lg border border-white/15 bg-[#09090b] px-3 py-1.5 font-mono text-xs font-semibold text-white outline-none focus:border-emerald-400"
+                        />
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <div className="mt-5 rounded-2xl border border-emerald-400/30 bg-[#0b110e] p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-300">
+                          Execution Telemetry &amp; Live Cohort Scan
+                        </div>
+                        <div className="mt-1 font-mono text-sm font-bold text-white">
+                          Scanning {parsedCohort.toLocaleString("en-IN")} / 1,47,00,000 Consumer Profiles...
+                        </div>
+                      </div>
+                      <div className="text-right font-mono text-xs">
+                        <div className="font-semibold text-white">Elapsed: {formatElapsedClock(simElapsedSec)}</div>
+                        <div className="text-[#8e8e98]">
+                          Est. remaining: {formatElapsedClock(estRemSec)} ({est.label})
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="mt-3.5 h-2 w-full overflow-hidden rounded-full bg-white/10">
+                      <div
+                        className="h-full bg-emerald-400 transition-all duration-700"
+                        style={{ width: `${pctComplete}%` }}
+                      />
+                    </div>
+
+                    <div className="mt-4 space-y-2 text-xs">
+                      {pipelineStages.map((stage, sIdx) => {
+                        const isDone = sIdx < activeStageIdx;
+                        const isActive = sIdx === activeStageIdx;
+                        return (
+                          <div
+                            key={stage}
+                            className={`flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 ${
+                              isActive
+                                ? "bg-emerald-500/15 font-semibold text-white"
+                                : isDone
+                                ? "text-emerald-300"
+                                : "text-[#6e6e78]"
+                            }`}
+                          >
+                            <span
+                              className={`h-2 w-2 shrink-0 rounded-full ${
+                                isActive
+                                  ? "animate-pulse bg-emerald-400"
+                                  : isDone
+                                  ? "bg-emerald-400"
+                                  : "bg-white/20"
+                              }`}
+                            />
+                            <span>{stage}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
+          <div className="mt-7 flex items-center justify-between border-t border-white/10 pt-5">
+            <button
+              type="button"
+              onClick={() => goToStep(stepIdx - 1)}
+              disabled={stepIdx === 0 || simLoading}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/15 px-4 py-2 text-xs font-medium text-[#c5c5ce] hover:bg-white/5 disabled:opacity-35"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Previous</span>
+            </button>
+
+            {stepIdx < totalSteps - 1 ? (
+              <button
+                type="button"
+                onClick={() => {
+                  if (stepIdx === 0 && !productName.trim()) {
+                    setSimError("Enter a product concept name first.");
+                    return;
+                  }
+                  setSimError("");
+                  goToStep(stepIdx + 1);
+                }}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white px-5 py-2 text-xs font-semibold text-[#050505] hover:bg-[#e5e5ea]"
+              >
+                <span>Next Step</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => runMarketSimulation()}
+                disabled={simLoading}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-white px-6 py-2.5 text-xs font-semibold text-[#050505] hover:bg-[#e5e5ea] disabled:opacity-50"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>{simLoading ? "Running Neural Simulation..." : "Run Simulation (1 Credit)"}</span>
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex h-screen w-full overflow-hidden bg-[#050505] text-[#f5f5f7]">
+      {/* COLLAPSIBLE UNSTOP / CHATGPT-STYLE SIDEBAR: w-64 expanded <-> w-20 minimized icon rail */}
+      <aside
+        className={`relative flex h-full shrink-0 flex-col border-r border-white/10 bg-[#09090b] transition-all duration-300 ${
+          sidebarExpanded ? "w-64" : "w-20"
+        }`}
+      >
+        <div
+          className={`flex items-center border-b border-white/10 px-3 py-3.5 ${
+            sidebarExpanded ? "justify-between" : "justify-center"
+          }`}
+        >
+          {sidebarExpanded && (
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="truncate text-sm font-semibold tracking-tight text-white">
+                AARU Studio
+              </span>
+              <span className="shrink-0 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2 py-0.5 text-[9px] font-semibold tracking-wider text-emerald-300">
+                {roleBadgeLabel}
+              </span>
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setSidebarExpanded((prev) => !prev)}
+            className="cursor-pointer rounded-lg p-1.5 text-[#8e8e98] hover:bg-white/5 hover:text-white"
+            aria-label={sidebarExpanded ? "Minimize sidebar" : "Expand sidebar"}
+            title={sidebarExpanded ? "Collapse sidebar" : "Expand sidebar"}
+          >
+            {sidebarExpanded ? (
+              <PanelLeftClose className="h-4 w-4" />
+            ) : (
+              <PanelLeftOpen className="h-4 w-4" />
+            )}
+          </button>
+        </div>
+
+        {/* + NEW SIMULATION CTA */}
+        <div className="p-3">
+          <button
+            type="button"
+            onClick={startNewSimulation}
+            title="New Simulation"
+            className={`flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-white py-2.5 text-xs font-semibold text-[#050505] transition hover:bg-[#e6e6eb] ${
+              sidebarExpanded ? "px-3.5" : "px-0"
+            }`}
+          >
+            <Plus className="h-4 w-4 shrink-0" />
+            {sidebarExpanded && <span>New Simulation</span>}
+          </button>
+        </div>
+
+        {/* 5 ENGINE MODES */}
+        <div className="px-2.5 pb-2">
+          {sidebarExpanded && (
+            <div className="mb-1.5 px-2 text-[10px] font-semibold uppercase tracking-widest text-[#686872]">
+              5 Engine Modes
+            </div>
+          )}
+          <div className="space-y-1">
+            {TOOLS.map((tool) => {
+              const Icon = tool.icon;
+              const active = activeTool === tool.id;
+              return (
+                <div key={tool.id} className="group relative">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveTool(tool.id);
+                      if (tool.id !== "adoption" && tool.id !== "two_tower") {
+                        setSelectedSim(null);
+                      }
+                    }}
+                    className={`flex w-full cursor-pointer items-center rounded-xl py-2 transition ${
+                      sidebarExpanded ? "gap-2.5 px-2.5 text-left" : "justify-center px-0"
+                    } ${
+                      active
+                        ? "bg-white/12 text-white"
+                        : "text-[#9a9aa3] hover:bg-white/5 hover:text-white"
+                    }`}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" />
+                    {sidebarExpanded && (
+                      <div className="min-w-0">
+                        <div className="truncate text-xs font-semibold">
+                          {tool.num}. {tool.label}
+                        </div>
+                        <div className="truncate text-[10px] text-[#6d6d77]">
+                          {tool.shortDesc}
+                        </div>
+                      </div>
+                    )}
+                  </button>
+
+                  {!sidebarExpanded && (
+                    <div className="pointer-events-none absolute top-1/2 left-full z-50 ml-2.5 -translate-y-1/2 whitespace-nowrap rounded-lg border border-white/15 bg-[#121216] px-2.5 py-1.5 text-[11px] font-medium text-white opacity-0 shadow-xl transition-opacity group-hover:opacity-100">
+                      {tool.num}. {tool.label}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* SAVED HISTORY (RLS ISOLATED) */}
+        {sidebarExpanded ? (
+          <div className="mt-2 flex-1 overflow-y-auto border-t border-white/10 px-3 py-3">
+            <div className="mb-2 flex items-center gap-1.5 px-1 text-[10px] font-semibold uppercase tracking-widest text-[#686872]">
+              <History className="h-3 w-3" />
+              <span>Saved History (Private RLS)</span>
+            </div>
+
+            {simulations.length === 0 && interviews.length === 0 && focusGroups.length === 0 ? (
+              <p className="px-1 text-xs text-[#64646e]">
+                No saved runs yet. Complete a run to store it privately here.
+              </p>
+            ) : (
+              <div className="space-y-1.5">
+                {simulations.map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => loadSavedSimulation(s)}
+                    className={`w-full cursor-pointer rounded-lg px-2.5 py-2 text-left transition ${
+                      selectedSim?.id === s.id
+                        ? "bg-white/10 text-white"
+                        : "text-[#a4a4ae] hover:bg-white/5"
+                    }`}
+                  >
+                    <div className="truncate text-xs font-medium">{s.title}</div>
+                    <div className="text-[10px] text-[#686872]">
+                      Sim &bull; {s.created_at.slice(0, 10)}
+                    </div>
+                  </button>
+                ))}
+
+                {interviews.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveTool("interview");
+                      setActiveChatId(c.id);
+                      setChatMessages(c.messages || []);
+                      setChatPersonaId(String(c.persona_profile?.persona_id || ""));
+                    }}
+                    className={`w-full cursor-pointer rounded-lg px-2.5 py-2 text-left transition ${
+                      activeChatId === c.id && activeTool === "interview"
+                        ? "bg-white/10 text-white"
+                        : "text-[#a4a4ae] hover:bg-white/5"
+                    }`}
+                  >
+                    <div className="truncate text-xs font-medium">
+                      Chat: {String(c.persona_profile?.persona_id || "Persona")}
+                    </div>
+                    <div className="text-[10px] text-[#686872]">
+                      Interview &bull; {c.messages?.length || 0} msgs
+                    </div>
+                  </button>
+                ))}
+
+                {focusGroups.map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveTool("focus_group");
+                      setSelectedFocus(f);
+                    }}
+                    className={`w-full cursor-pointer rounded-lg px-2.5 py-2 text-left transition ${
+                      selectedFocus?.id === f.id && activeTool === "focus_group"
+                        ? "bg-white/10 text-white"
+                        : "text-[#a4a4ae] hover:bg-white/5"
+                    }`}
+                  >
+                    <div className="truncate text-xs font-medium">
+                      FG: {String((f.config?.product as Record<string, unknown>)?.name || "Panel")}
+                    </div>
+                    <div className="text-[10px] text-[#686872]">
+                      Focus Group &bull; {f.created_at.slice(0, 10)}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="flex-1" />
+        )}
+
+        {/* BOTTOM PINNED FOOTER */}
+        <div className="border-t border-white/10 bg-[#070709] p-2.5">
+          {sidebarExpanded && (
+            <>
+              <div className="mb-2 flex items-center justify-between rounded-xl border border-white/10 bg-[#101014] px-3 py-2 text-[11px]">
+                <span className="text-[#8e8e98]">Credits</span>
+                <span className="font-semibold text-white">
+                  {credits.simulations_remaining} Sim &bull; {credits.interviews_remaining} Chat &bull;{" "}
+                  {credits.focus_groups_remaining} FG
+                </span>
+              </div>
+
+              <div className="mb-2 flex items-center justify-between px-1 text-[11px] text-[#7c7c86]">
+                <button
+                  type="button"
+                  onClick={() => setLegalModal("privacy")}
+                  className="inline-flex cursor-pointer items-center gap-1 hover:text-white"
+                >
+                  <Shield className="h-3 w-3" />
+                  <span>Privacy</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLegalModal("terms")}
+                  className="inline-flex cursor-pointer items-center gap-1 hover:text-white"
+                >
+                  <FileText className="h-3 w-3" />
+                  <span>Terms</span>
+                </button>
+              </div>
+            </>
+          )}
+
+          <div className="flex items-center gap-2 justify-center">
+            <Link
+              href="/profile"
+              title="Profile & Privacy Controls"
+              className={`flex min-w-0 items-center gap-2 rounded-xl border border-white/10 bg-[#111115] transition hover:border-white/25 ${
+                sidebarExpanded ? "w-full px-2.5 py-2" : "justify-center p-1.5"
+              }`}
+            >
+              {profile.avatar_url ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={profile.avatar_url}
+                  alt={profile.full_name || "User"}
+                  referrerPolicy="no-referrer"
+                  className="h-7 w-7 shrink-0 rounded-full object-cover"
+                />
+              ) : (
+                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/15 text-xs font-bold text-white">
+                  {(profile.full_name || profile.email || "A")[0].toUpperCase()}
+                </div>
+              )}
+              {sidebarExpanded && (
+                <div className="min-w-0">
+                  <div className="truncate text-xs font-semibold text-white">
+                    {profile.full_name || profile.email.split("@")[0]}
+                  </div>
+                  <div className="truncate text-[10px] text-[#7c7c86]">{profile.email}</div>
+                </div>
+              )}
+            </Link>
+          </div>
+        </div>
+      </aside>
+
+      {/* MAIN WORKSPACE COLUMN WITH COMPACT MOBILE-STYLE HEADER */}
+      <main className="flex flex-1 flex-col overflow-hidden">
+        <header className="flex items-center justify-between border-b border-white/10 bg-[#050505]/95 px-5 py-3 backdrop-blur">
+          <div className="flex items-center gap-3">
+            <h1 className="text-lg font-semibold tracking-tight text-white">
+              {TOOLS.find((t) => t.id === activeTool)?.label}
+            </h1>
+            <span className="hidden rounded-full border border-emerald-400/25 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300 sm:inline-flex">
+              1.47 Cr Indian Consumers &bull; 98 Parquet Shards &bull; 1.28M Neural Params
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <Link
+              href="/profile"
+              className="rounded-full border border-white/10 px-3 py-1 text-xs text-[#b5b5be] hover:border-white/30 hover:text-white"
+            >
+              Profile
+            </Link>
+            <form action="/auth/signout" method="post">
+              <button
+                type="submit"
+                className="cursor-pointer rounded-full border border-white/15 px-3 py-1 text-xs font-medium text-white hover:bg-white/10"
+              >
+                Sign Out
+              </button>
+            </form>
+          </div>
+        </header>
+
+        <div className="flex-1 overflow-y-auto p-6">
+          {(activeTool === "adoption" || activeTool === "two_tower") &&
+            (selectedSim ? renderSimulationReport(selectedSim) : renderProgressiveGuide())}
+
+          {/* TOOL 2: LIVE SSE INTERVIEW */}
+          {activeTool === "interview" && (
+            <div className="mx-auto flex h-full max-w-3xl flex-col">
+              <div className="mb-4 grid grid-cols-1 gap-3 rounded-2xl border border-white/10 bg-[#0b0b0d] p-4 sm:grid-cols-3">
+                <div>
+                  <label className="mb-1 block text-[11px] text-[#8e8e98]">
+                    Persona ID (optional)
+                  </label>
+                  <input
+                    value={chatPersonaId}
+                    onChange={(e) => setChatPersonaId(e.target.value)}
+                    placeholder="Auto-assign synthetic profile"
+                    className="w-full rounded-lg border border-white/10 bg-[#121216] px-3 py-2 text-xs text-white"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] text-[#8e8e98]">Product Concept</label>
+                  <input
+                    value={chatProduct}
+                    onChange={(e) => setChatProduct(e.target.value)}
+                    className="w-full rounded-lg border border-white/10 bg-[#121216] px-3 py-2 text-xs text-white"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] text-[#8e8e98]">Price (INR)</label>
+                  <input
+                    type="number"
+                    value={chatPrice}
+                    onChange={(e) => setChatPrice(e.target.value)}
+                    className="w-full rounded-lg border border-white/10 bg-[#121216] px-3 py-2 text-xs text-white"
+                  />
+                </div>
+              </div>
+
+              {chatAnchor && (
+                <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
+                  <span className="rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3 py-1 text-emerald-300">
+                    Persona: {String(chatAnchor.persona_id || "Synthetic")}
+                  </span>
+                  <span className="rounded-full border border-white/10 bg-[#0b0b0d] px-3 py-1 text-[#c5c5ce]">
+                    Rating: {String((chatAnchor.stage_1 as Record<string, unknown>)?.predicted_rating ?? "—")}/5
+                  </span>
+                  <span className="rounded-full border border-white/10 bg-[#0b0b0d] px-3 py-1 text-[#c5c5ce]">
+                    Intent: {String((chatAnchor.stage_1 as Record<string, unknown>)?.purchase_intent ?? "—")}%
+                  </span>
+                </div>
+              )}
+
+              {chatError && (
+                <div className="mb-3 rounded-xl border border-red-400/30 bg-red-500/10 px-3.5 py-2 text-xs text-red-300">
+                  {chatError}
+                </div>
+              )}
+
+              <div className="flex-1 space-y-3 overflow-y-auto rounded-2xl border border-white/10 bg-[#09090b] p-4">
+                {chatMessages.length === 0 && (
+                  <p className="text-sm text-[#8e8e98]">
+                    Ask any question below to interview a real 1.47Cr synthetic Indian consumer with token-by-token SSE streaming.
+                  </p>
+                )}
+                {chatMessages.map((m, idx) => (
+                  <div
+                    key={idx}
+                    className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+                      m.role === "user"
+                        ? "ml-auto border border-white/15 bg-[#1b1b22] text-white"
+                        : "mr-auto border border-white/10 bg-[#0f0f13] text-[#e5e5ec]"
+                    }`}
+                  >
+                    {m.content || (chatStreaming && m.role === "assistant" ? "..." : "")}
+                  </div>
+                ))}
+                <div ref={chatEndRef} />
+              </div>
+
+              <form onSubmit={sendInterviewMessage} className="mt-3 flex gap-2">
+                <input
+                  value={chatQuestion}
+                  onChange={(e) => setChatQuestion(e.target.value)}
+                  placeholder="How does this compare to what you currently buy every month?"
+                  className="flex-1 rounded-xl border border-white/15 bg-[#0b0b0d] px-4 py-3 text-sm text-white outline-none focus:border-white/35"
+                />
+                <button
+                  type="submit"
+                  disabled={chatStreaming || !chatQuestion.trim()}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-white px-5 py-3 text-xs font-semibold text-[#050505] hover:bg-[#e5e5ea] disabled:opacity-50"
+                >
+                  <Send className="h-3.5 w-3.5" />
+                  <span>{chatStreaming ? "Streaming..." : "Send"}</span>
+                </button>
+              </form>
+            </div>
+          )}
+
+          {/* TOOL 3: FOCUS GROUP LAB */}
+          {activeTool === "focus_group" && (
+            <div className="mx-auto max-w-4xl space-y-5">
+              <form
+                onSubmit={runFocusGroup}
+                className="space-y-4 rounded-2xl border border-white/10 bg-[#0b0b0d] p-5"
+              >
+                <h2 className="text-lg font-semibold text-white">Synthetic Focus Group Lab</h2>
+                {fgError && (
+                  <div className="rounded-xl border border-red-400/30 bg-red-500/10 px-3.5 py-2 text-xs text-red-300">
+                    {fgError}
+                  </div>
+                )}
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <input
+                    value={fgProduct}
+                    onChange={(e) => setFgProduct(e.target.value)}
+                    placeholder="Product title"
+                    className="rounded-xl border border-white/15 bg-[#121216] px-4 py-2.5 text-sm text-white"
+                  />
+                  <input
+                    type="number"
+                    value={fgPrice}
+                    onChange={(e) => setFgPrice(e.target.value)}
+                    placeholder="Price INR"
+                    className="rounded-xl border border-white/15 bg-[#121216] px-4 py-2.5 text-sm text-white"
+                  />
+                </div>
+                <input
+                  value={fgTopic}
+                  onChange={(e) => setFgTopic(e.target.value)}
+                  placeholder="Moderator discussion prompt"
+                  className="w-full rounded-xl border border-white/15 bg-[#121216] px-4 py-2.5 text-sm text-white"
+                />
+                <button
+                  type="submit"
+                  disabled={fgLoading}
+                  className="cursor-pointer rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-[#050505] hover:bg-[#e5e5ea] disabled:opacity-50"
+                >
+                  {fgLoading ? "Moderating 4-Round Panel..." : "Convene Focus Group (1 Credit)"}
+                </button>
+              </form>
+
+              {selectedFocus && (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <div className="rounded-2xl border border-emerald-400/20 bg-[#0b0b0d] p-5">
+                      <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-emerald-300">
+                        Key Consensus Findings
+                      </h3>
+                      <ul className="list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-[#d4d4dc]">
+                        {((selectedFocus.summary?.consensus as unknown[]) || []).map((item, idx) => (
+                          <li key={idx}>{String(item)}</li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div className="rounded-2xl border border-amber-400/20 bg-[#0b0b0d] p-5">
+                      <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-amber-300">
+                        Points of Divergence
+                      </h3>
+                      <ul className="list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-[#d4d4dc]">
+                        {((selectedFocus.summary?.divergence as unknown[]) || []).map((item, idx) => (
+                          <li key={idx}>{String(item)}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3 rounded-2xl border border-white/10 bg-[#0b0b0d] p-5">
+                    <h3 className="text-sm font-semibold text-white">Moderated Panel Transcript</h3>
+                    {(selectedFocus.transcript || []).map((entry, idx) => (
+                      <div key={idx} className="rounded-xl border border-white/10 bg-[#121216] p-3.5 text-xs">
+                        <div className="mb-1 flex items-center justify-between text-[#8e8e98]">
+                          <span className="font-semibold text-white">
+                            {String(entry.speaker ?? entry.persona_id ?? `Round ${idx + 1}`)}
+                          </span>
+                          <span>Round {String(entry.round ?? idx + 1)}</span>
+                        </div>
+                        <p className="leading-relaxed text-[#d0d0d8]">
+                          {String(entry.statement ?? entry.response ?? JSON.stringify(entry))}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* TOOL 4: 1.47CR CONSUMER DATA QUERY */}
+          {activeTool === "database" && (
+            <div className="mx-auto max-w-5xl space-y-5">
+              <form
+                onSubmit={queryPersonas}
+                className="rounded-2xl border border-white/10 bg-[#0b0b0d] p-5"
+              >
+                <h2 className="mb-3 text-lg font-semibold text-white">
+                  1.47Cr DuckDB Consumer Cohort Query
+                </h2>
+                {dbError && (
+                  <div className="mb-3 rounded-xl border border-red-400/30 bg-red-500/10 px-3.5 py-2 text-xs text-red-300">
+                    {dbError}
+                  </div>
+                )}
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+                  <input
+                    value={dbCity}
+                    onChange={(e) => setDbCity(e.target.value)}
+                    placeholder="City (e.g. Bengaluru)"
+                    className="rounded-xl border border-white/15 bg-[#121216] px-3.5 py-2 text-sm text-white"
+                  />
+                  <input
+                    value={dbOcc}
+                    onChange={(e) => setDbOcc(e.target.value)}
+                    placeholder="Occupation"
+                    className="rounded-xl border border-white/15 bg-[#121216] px-3.5 py-2 text-sm text-white"
+                  />
+                  <select
+                    value={dbGender}
+                    onChange={(e) => setDbGender(e.target.value)}
+                    className="rounded-xl border border-white/15 bg-[#121216] px-3.5 py-2 text-sm text-white"
+                  >
+                    <option value="">All Genders</option>
+                    <option value="Female">Female</option>
+                    <option value="Male">Male</option>
+                  </select>
+                  <button
+                    type="submit"
+                    disabled={dbLoading}
+                    className="cursor-pointer rounded-xl bg-white px-4 py-2 text-xs font-semibold text-[#050505] hover:bg-[#e5e5ea]"
+                  >
+                    {dbLoading ? "Querying..." : "Query Shards"}
+                  </button>
+                </div>
+              </form>
+
+              {dbRows.length > 0 && (
+                <div className="overflow-x-auto rounded-2xl border border-white/10 bg-[#0b0b0d] p-4">
+                  <table className="w-full text-left text-xs">
+                    <thead className="border-b border-white/10 text-[11px] uppercase text-[#8e8e98]">
+                      <tr>
+                        <th className="py-2.5 pr-3">Persona ID</th>
+                        <th className="py-2.5 pr-3">Demographics</th>
+                        <th className="py-2.5 pr-3">City / State</th>
+                        <th className="py-2.5 pr-3">Occupation</th>
+                        <th className="py-2.5 pr-3">Income</th>
+                        <th className="py-2.5">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-white/10">
+                      {dbRows.map((row) => {
+                        const pid = String(row.persona_id || "");
+                        return (
+                          <tr key={pid}>
+                            <td className="py-2.5 pr-3 font-mono text-white">{pid}</td>
+                            <td className="py-2.5 pr-3 text-[#c5c5ce]">
+                              {String(row.age)}y {String(row.gender)}
+                            </td>
+                            <td className="py-2.5 pr-3 text-[#c5c5ce]">
+                              {String(row.city)}, {String(row.state)}
+                            </td>
+                            <td className="py-2.5 pr-3 text-[#c5c5ce]">{String(row.occupation)}</td>
+                            <td className="py-2.5 pr-3 text-[#c5c5ce]">
+                              ₹{Number(row.income_inr || 0).toLocaleString("en-IN")}
+                            </td>
+                            <td className="py-2.5">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setChatPersonaId(pid);
+                                  setActiveTool("interview");
+                                }}
+                                className="cursor-pointer rounded-full border border-white/20 px-3 py-1 text-[11px] font-medium text-white hover:bg-white/10"
+                              >
+                                Interview →
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </main>
+
+      {/* PRIVACY POLICY & TERMS OF USE MODAL DRAWER */}
+      {legalModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          onClick={() => setLegalModal(null)}
+        >
+          <div
+            className="w-full max-w-2xl rounded-2xl border border-white/15 bg-[#0b0b0d] p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-4 flex items-center justify-between border-b border-white/10 pb-3">
+              <div className="flex items-center gap-2 text-sm font-semibold text-white">
+                {legalModal === "privacy" ? (
+                  <>
+                    <Shield className="h-4 w-4 text-emerald-300" />
+                    <span>AARU India — Privacy Policy</span>
+                  </>
+                ) : (
+                  <>
+                    <FileText className="h-4 w-4 text-white" />
+                    <span>AARU India — Terms of Use</span>
+                  </>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setLegalModal(null)}
+                className="cursor-pointer rounded-lg p-1 text-[#8e8e98] hover:bg-white/10 hover:text-white"
+                aria-label="Close legal modal"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="max-h-[60vh] space-y-3 overflow-y-auto text-xs leading-relaxed text-[#c5c5ce]">
+              {legalModal === "privacy" ? (
+                <>
+                  <p>
+                    <strong className="text-white">Strict Tenant Isolation:</strong> Every simulation specification, persona interview transcript, and focus group report you generate is locked to your authenticated <code>user_id</code> by Postgres Row-Level Security (RLS).
+                  </p>
+                  <p>
+                    <strong className="text-white">Zero Cross-Disclosure:</strong> Other users and even AARU India founder administrators cannot read your confidential product specs or simulation outputs.
+                  </p>
+                  <p>
+                    <strong className="text-white">Export &amp; Right to Erasure:</strong> Download a complete JSON copy or purge your workspace data / delete your account anytime inside <Link href="/profile" className="text-white underline">/profile</Link>.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p>
+                    <strong className="text-white">1. Eligibility &amp; Ownership:</strong> You retain 100% ownership of all product Inputs and generated Outputs.
+                  </p>
+                  <p>
+                    <strong className="text-white">2. AI Simulation Disclaimer:</strong> AARU India provides probabilistic synthetic market intelligence—validate critical commercial investments alongside real-world judgment.
+                  </p>
+                  <p>
+                    <strong className="text-white">3. Governing Law:</strong> Governed by the laws of India, exclusive jurisdiction in Bhopal, Madhya Pradesh.
+                  </p>
+                </>
+              )}
+            </div>
+
+            <div className="mt-5 flex items-center justify-between border-t border-white/10 pt-4">
+              <Link
+                href={legalModal === "privacy" ? "/privacy" : "/terms"}
+                target="_blank"
+                className="text-xs font-medium text-emerald-300 hover:underline"
+              >
+                Open full {legalModal === "privacy" ? "Privacy Policy" : "Terms of Use"} page ↗
+              </Link>
+              <button
+                type="button"
+                onClick={() => setLegalModal(null)}
+                className="cursor-pointer rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-[#050505]"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

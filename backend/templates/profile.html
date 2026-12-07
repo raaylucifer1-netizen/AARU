@@ -1,0 +1,109 @@
+{% extends "base_studio.html" %}
+
+{% block content %}
+<div style="max-width:860px;margin:0 auto;">
+    <h1 style="font-size:26px;font-weight:600;letter-spacing:-0.025em;margin-bottom:6px;">Account Profile &amp; Quota</h1>
+    <p style="font-size:14px;color:var(--muted);margin-bottom:24px;">Profile fields auto-populate from Google OAuth metadata and stay isolated by Supabase RLS.</p>
+
+    <div class="grid-3" style="margin-bottom:20px;">
+        <div class="card">
+            <div class="label">Plan Tier</div>
+            <div style="font-size:20px;font-weight:700;text-transform:capitalize;">{{ subscription.plan_tier | default('free') | replace('_', ' ') }}</div>
+            <div style="font-size:12px;color:var(--ok);margin-top:4px;">Status: {{ subscription.status | default('active') | upper }}</div>
+        </div>
+        <div class="card">
+            <div class="label">Simulations Remaining</div>
+            <div style="font-size:20px;font-weight:700;">{{ credits.simulations_remaining | default(0) }}</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:4px;">10,000-persona 5-Pillar runs</div>
+        </div>
+        <div class="card">
+            <div class="label">Interviews &amp; Focus Groups</div>
+            <div style="font-size:20px;font-weight:700;">{{ credits.interviews_remaining | default(0) }} / {{ credits.focus_groups_remaining | default(0) }}</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:4px;">Remaining this billing cycle</div>
+        </div>
+    </div>
+
+    <section class="card">
+        <h2 style="font-size:18px;font-weight:600;margin-bottom:16px;">Workspace Profile Details</h2>
+        <div id="profileToast" class="toast"></div>
+        <form id="profileForm">
+            <div class="grid-2">
+                <div>
+                    <label class="label">Email (Verified Identity)</label>
+                    <input class="input" type="email" value="{{ profile.email or user.email }}" disabled style="opacity:0.6;">
+                </div>
+                <div>
+                    <label class="label">System Role</label>
+                    <input class="input" type="text" value="{{ profile.system_role or user.system_role }}" disabled style="opacity:0.6;">
+                </div>
+                <div>
+                    <label class="label" for="profFullName">Full Name</label>
+                    <input id="profFullName" class="input" type="text" value="{{ profile.full_name or '' }}" placeholder="Your full name">
+                </div>
+                <div>
+                    <label class="label" for="profCompany">Company / Startup Name</label>
+                    <input id="profCompany" class="input" type="text" value="{{ profile.company_name or '' }}" placeholder="e.g. AARU Labs Pvt Ltd">
+                </div>
+                <div>
+                    <label class="label" for="profRole">Role Title</label>
+                    <input id="profRole" class="input" type="text" value="{{ profile.role_title or '' }}" placeholder="e.g. Founder / Product Lead">
+                </div>
+                <div>
+                    <label class="label" for="profIndustry">Primary Target Industry</label>
+                    <select id="profIndustry" class="select">
+                        <option value="">Select industry...</option>
+                        {% for ind in industries %}
+                        <option value="{{ ind }}" {% if profile.target_industry == ind %}selected{% endif %}>{{ ind }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div style="margin-top:20px;display:flex;justify-content:space-between;align-items:center;gap:12px;">
+                <button type="submit" id="saveProfBtn" class="btn btn-primary">Save Profile Changes</button>
+                <a href="/studio" class="btn">Back to Studio</a>
+            </div>
+        </form>
+    </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+    const toast = document.getElementById("profileToast");
+    document.getElementById("profileForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById("saveProfBtn");
+        btn.disabled = true;
+        btn.textContent = "Saving...";
+        try {
+            const res = await fetch("/api/profile", {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                credentials: "include",
+                body: JSON.stringify({
+                    full_name: document.getElementById("profFullName").value.trim(),
+                    company_name: document.getElementById("profCompany").value.trim(),
+                    role_title: document.getElementById("profRole").value.trim(),
+                    target_industry: document.getElementById("profIndustry").value.trim(),
+                }),
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                toast.textContent = data.detail || "Unable to save profile.";
+                toast.className = "toast show err";
+                return;
+            }
+            toast.textContent = "Profile updated securely in Supabase.";
+            toast.className = "toast show ok";
+        } catch (_) {
+            toast.textContent = "Network error updating profile.";
+            toast.className = "toast show err";
+        } finally {
+            btn.disabled = false;
+            btn.textContent = "Save Profile Changes";
+        }
+    });
+})();
+</script>
+{% endblock %}

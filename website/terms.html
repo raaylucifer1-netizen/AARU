@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Terms of Use — AARU India</title>
+    <meta name="description"
+        content="AARU India Terms of Use — Eligibility, permitted usage, full ownership of inputs/outputs, confidentiality, and governing law.">
+
+    <!-- Google Fonts: Manrope -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg: #000000;
+            --surface: #0b0b0e;
+            --surface-soft: rgba(255, 255, 255, 0.035);
+            --ink: #ffffff;
+            --body: #b8b8c2;
+            --muted: #84848f;
+            --border: rgba(255, 255, 255, 0.10);
+            --border-strong: rgba(255, 255, 255, 0.22);
+            --font-sans: 'Manrope', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        }
+
+        html {
+            scroll-behavior: smooth;
+            background: var(--bg);
+            color: var(--ink);
+            font-family: var(--font-sans);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--ink);
+            min-height: 100vh;
+            line-height: 1.75;
+        }
+
+        a {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        /* Minimal Sticky Top Navigation */
+        .terms-topbar {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background: rgba(0, 0, 0, 0.84);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .terms-topbar-inner {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .terms-brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 11px;
+            font-weight: 700;
+            font-size: 0.96rem;
+            letter-spacing: -0.02em;
+            color: var(--ink);
+        }
+
+        .terms-top-actions {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .back-app-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 999px;
+            background: #ffffff;
+            color: #050505;
+            font-size: 0.84rem;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+            transition: transform 0.18s ease, background 0.18s ease;
+        }
+
+        .back-app-btn:hover {
+            background: #e9e9ec;
+            transform: translateY(-1px);
+        }
+
+        .secondary-pill-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 14px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.03);
+            color: var(--body);
+            font-size: 0.82rem;
+            font-weight: 500;
+            transition: border-color 0.18s ease, color 0.18s ease, background 0.18s ease;
+        }
+
+        .secondary-pill-btn:hover {
+            border-color: var(--border-strong);
+            background: rgba(255, 255, 255, 0.07);
+            color: var(--ink);
+        }
+
+        /* Editorial Container */
+        .terms-shell {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 64px 24px 112px 24px;
+            display: grid;
+            grid-template-columns: 240px minmax(0, 768px);
+            justify-content: space-between;
+            gap: 56px;
+            align-items: start;
+        }
+
+        /* Sticky Left Table of Contents */
+        .toc-rail {
+            position: sticky;
+            top: 96px;
+            padding-top: 8px;
+        }
+
+        .toc-heading {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            color: var(--muted);
+            margin-bottom: 14px;
+            padding-left: 12px;
+        }
+
+        .toc-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            border-left: 1px solid var(--border);
+        }
+
+        .toc-link {
+            display: block;
+            padding: 7px 12px;
+            margin-left: -1px;
+            border-left: 2px solid transparent;
+            font-size: 0.83rem;
+            font-weight: 500;
+            color: var(--muted);
+            line-height: 1.4;
+            transition: color 0.18s ease, border-color 0.18s ease;
+        }
+
+        .toc-link:hover {
+            color: var(--ink);
+        }
+
+        .toc-link.is-active {
+            color: var(--ink);
+            font-weight: 600;
+            border-left-color: var(--ink);
+        }
+
+        /* Main Reading Column (max-w-3xl = 768px) */
+        .editorial-main {
+            max-width: 768px;
+            width: 100%;
+        }
+
+        .editorial-hero {
+            padding-bottom: 40px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 44px;
+        }
+
+        .effective-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 13px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: var(--surface-soft);
+            color: var(--body);
+            font-size: 0.78rem;
+            font-weight: 500;
+            margin-bottom: 22px;
+        }
+
+        .editorial-title {
+            font-size: clamp(2.15rem, 4vw, 3.1rem);
+            font-weight: 700;
+            letter-spacing: -0.035em;
+            line-height: 1.12;
+            color: var(--ink);
+            margin-bottom: 18px;
+        }
+
+        .editorial-intro {
+            font-size: 1.02rem;
+            color: var(--body);
+            line-height: 1.75;
+        }
+
+        .inline-link {
+            color: var(--ink);
+            font-weight: 600;
+            text-decoration: underline;
+            text-underline-offset: 4px;
+            text-decoration-color: rgba(255, 255, 255, 0.35);
+        }
+
+        .inline-link:hover {
+            text-decoration-color: #ffffff;
+        }
+
+        /* Section Blocks */
+        .policy-section {
+            padding: 36px 0;
+            border-bottom: 1px solid var(--border);
+            scroll-margin-top: 92px;
+        }
+
+        .policy-section:last-of-type {
+            border-bottom: none;
+        }
+
+        .policy-section h2 {
+            font-size: 1.38rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            line-height: 1.3;
+            color: var(--ink);
+            margin-bottom: 18px;
+        }
+
+        .policy-section p {
+            color: var(--body);
+            font-size: 0.98rem;
+            margin-bottom: 14px;
+        }
+
+        .policy-section p:last-child {
+            margin-bottom: 0;
+        }
+
+        .policy-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            margin-top: 6px;
+        }
+
+        .policy-list li {
+            position: relative;
+            padding-left: 18px;
+            color: var(--body);
+            font-size: 0.97rem;
+            line-height: 1.72;
+        }
+
+        .policy-list li::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 0.72em;
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.55);
+        }
+
+        .policy-list li strong {
+            color: var(--ink);
+            font-weight: 600;
+        }
+
+        .sub-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .sub-list li {
+            padding-left: 16px;
+            font-size: 0.94rem;
+            color: var(--body);
+        }
+
+        .sub-list li::before {
+            width: 4px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.35);
+        }
+
+        .contact-card {
+            margin-top: 18px;
+            padding: 20px 22px;
+            border-radius: 14px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .contact-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-size: 0.92rem;
+            color: var(--body);
+        }
+
+        .terms-bottom-bar {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 26px 24px 44px 24px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 14px;
+            font-size: 0.82rem;
+            color: var(--muted);
+        }
+
+        @media (max-width: 960px) {
+            .terms-shell {
+                grid-template-columns: 1fr;
+                padding: 40px 20px 80px 20px;
+                gap: 32px;
+            }
+
+            .toc-rail {
+                position: static;
+                padding: 16px;
+                border-radius: 14px;
+                background: var(--surface);
+                border: 1px solid var(--border);
+            }
+
+            .toc-heading {
+                padding-left: 0;
+            }
+
+            .toc-list {
+                border-left: none;
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+                gap: 6px 12px;
+            }
+
+            .toc-link {
+                padding: 4px 0;
+                margin-left: 0;
+                border-left: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header class="terms-topbar">
+        <div class="terms-topbar-inner">
+            <a href="index.html" class="terms-brand" aria-label="AARU India Home">
+                <svg viewBox="0 0 31.5 48.5" width="20" height="31" fill="none" xmlns="http://www.w3.org/2000/svg"
+                    aria-hidden="true">
+                    <path d="M21.5 0 L21.5 19.5 L31.5 19.5 L31.5 29 L10 48.5 L10 28.5 L0.5 28.5 L0.5 18.5 Z"
+                        fill="#9e9e9e" />
+                    <rect x="0.5" y="18.5" width="9" height="10" fill="#fdfdfd" />
+                    <rect x="22" y="19.5" width="9.5" height="9.5" fill="#fdfdfd" />
+                </svg>
+                <span>AARU INDIA</span>
+            </a>
+            <div class="terms-top-actions">
+                <a href="privacy.html" class="secondary-pill-btn">Privacy Policy</a>
+                <a href="index.html" class="back-app-btn">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="19" y1="12" x2="5" y2="12"></line>
+                        <polyline points="12 19 5 12 12 5"></polyline>
+                    </svg>
+                    <span>Back to App</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <main class="terms-shell">
+        <aside class="toc-rail" aria-label="Terms of Use Sections">
+            <div class="toc-heading">Contents</div>
+            <ul class="toc-list">
+                <li><a href="#eligibility" class="toc-link is-active">1. Eligibility</a></li>
+                <li><a href="#permitted-use" class="toc-link">2. Permitted &amp; Prohibited Use</a></li>
+                <li><a href="#ownership" class="toc-link">3. Ownership &amp; Confidentiality</a></li>
+                <li><a href="#disclaimer" class="toc-link">4. AI Accuracy Disclaimer</a></li>
+                <li><a href="#ip" class="toc-link">5. Intellectual Property</a></li>
+                <li><a href="#billing" class="toc-link">6. Billing &amp; Termination</a></li>
+                <li><a href="#liability" class="toc-link">7. Liability &amp; Governing Law</a></li>
+                <li><a href="#contact" class="toc-link">8. Contact</a></li>
+            </ul>
+        </aside>
+
+        <article class="editorial-main">
+            <div class="editorial-hero">
+                <div class="effective-badge">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                    </svg>
+                    <span>Effective Date: December 2026</span>
+                </div>
+                <h1 class="editorial-title">Terms of Use</h1>
+                <p class="editorial-intro">
+                    By accessing or using AARU India (<a href="https://aaru-india.vercel.app" class="inline-link">aaru-india.vercel.app</a>)
+                    and its market simulation and synthetic persona tools (“Services”), you agree to these Terms of Use
+                    and our <a href="privacy.html" class="inline-link">Privacy Policy</a>.
+                </p>
+            </div>
+
+            <section class="policy-section" id="eligibility">
+                <h2>1. Eligibility &amp; Account Responsibility</h2>
+                <ul class="policy-list">
+                    <li>
+                        You must be at least 18 years old (or have legal authority to act on behalf of a
+                        business/organization) to use our Services.
+                    </li>
+                    <li>
+                        You must provide accurate registration details and keep your login credentials secure. You are
+                        responsible for all activity under your account.
+                    </li>
+                </ul>
+            </section>
+
+            <section class="policy-section" id="permitted-use">
+                <h2>2. Permitted &amp; Prohibited Use</h2>
+                <ul class="policy-list">
+                    <li>
+                        <strong>Permitted:</strong> You may use AARU India to test product concepts, run consumer
+                        simulations, and generate internal market research reports.
+                    </li>
+                    <li>
+                        <strong>Prohibited:</strong> You agree not to:
+                        <ul class="sub-list">
+                            <li>Use the platform for illegal, fraudulent, or abusive activities.</li>
+                            <li>Reverse-engineer, scrape, decompile, or extract our underlying models, datasets, or source code.</li>
+                            <li>Bypass rate limits, security safeguards, or resell/redistribute platform access without written permission.</li>
+                        </ul>
+                    </li>
+                </ul>
+            </section>
+
+            <section class="policy-section" id="ownership">
+                <h2>3. Your Content &amp; Ownership</h2>
+                <ul class="policy-list">
+                    <li>
+                        <strong>Full Ownership:</strong> You retain 100% ownership of all product specifications,
+                        prompts, and inputs (“Input”) you submit, as well as the simulation reports generated for your
+                        account (“Output”).
+                    </li>
+                    <li>
+                        <strong>Strict Confidentiality:</strong> Your Inputs and generated Outputs remain private to
+                        your workspace and are never published or shared with other users, as detailed in our
+                        <a href="privacy.html" class="inline-link">Privacy Policy</a>.
+                    </li>
+                </ul>
+            </section>
+
+            <section class="policy-section" id="disclaimer">
+                <h2>4. AI Simulation Accuracy &amp; Disclaimer</h2>
+                <ul class="policy-list">
+                    <li>
+                        <strong>Probabilistic Insights:</strong> AARU India uses synthetic consumer profiles and AI
+                        models to simulate market behavior. Outputs are predictive estimates—not guaranteed real-world
+                        outcomes or legal/financial advice.
+                    </li>
+                    <li>
+                        <strong>Human Judgment:</strong> You should independently validate simulation insights before
+                        making major commercial or investment decisions.
+                    </li>
+                </ul>
+            </section>
+
+            <section class="policy-section" id="ip">
+                <h2>5. Intellectual Property</h2>
+                <p>
+                    All platform software, UI design, algorithms, branding, and logos belong exclusively to AARU India.
+                </p>
+            </section>
+
+            <section class="policy-section" id="billing">
+                <h2>6. Subscriptions, Suspension &amp; Termination</h2>
+                <ul class="policy-list">
+                    <li>
+                        Paid plans or credits (if applicable) are billed as selected and may be canceled anytime before
+                        the next billing cycle.
+                    </li>
+                    <li>
+                        We reserve the right to suspend or terminate accounts that violate these Terms or pose security
+                        risks to the platform.
+                    </li>
+                </ul>
+            </section>
+
+            <section class="policy-section" id="liability">
+                <h2>7. Limitation of Liability &amp; Governing Law</h2>
+                <ul class="policy-list">
+                    <li>
+                        Services are provided “as is” without warranties of uninterrupted availability. AARU India is not
+                        liable for indirect or consequential business losses arising from reliance on simulation
+                        outputs.
+                    </li>
+                    <li>
+                        These Terms are governed by the laws of India, with exclusive jurisdiction in the courts of
+                        Bhopal, Madhya Pradesh.
+                    </li>
+                </ul>
+            </section>
+
+            <section class="policy-section" id="contact">
+                <h2>8. Contact</h2>
+                <p>
+                    For questions regarding these Terms, contact <a href="mailto:support@aaruindia.com" class="inline-link">support@aaruindia.com</a>
+                    (or via our <a href="index.html#contact" class="inline-link">official website support channel</a>).
+                </p>
+                <div class="contact-card">
+                    <div class="contact-row">
+                        <span>Legal &amp; Terms Support</span>
+                        <a href="mailto:support@aaruindia.com" class="inline-link">support@aaruindia.com</a>
+                    </div>
+                    <div class="contact-row">
+                        <span>Official Support Channel</span>
+                        <a href="https://aaru-india.vercel.app/#contact" class="inline-link">aaru-india.vercel.app/#contact</a>
+                    </div>
+                </div>
+            </section>
+        </article>
+    </main>
+
+    <footer class="terms-bottom-bar">
+        <div>© 2026 AARU INDIA • The Next Layer of Intelligence. All rights reserved.</div>
+        <a href="index.html" class="secondary-pill-btn">← Return to AARU India</a>
+    </footer>
+
+    <script>
+        (function () {
+            const links = Array.from(document.querySelectorAll(".toc-link"));
+            const sections = Array.from(document.querySelectorAll(".policy-section"));
+            if (!links.length || !sections.length) return;
+
+            const setActive = (id) => {
+                links.forEach((l) => {
+                    l.classList.toggle("is-active", l.getAttribute("href") === `#${id}`);
+                });
+            };
+
+            if ("IntersectionObserver" in window) {
+                const observer = new IntersectionObserver(
+                    (entries) => {
+                        const visible = entries
+                            .filter((e) => e.isIntersecting)
+                            .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+                        if (visible.length) setActive(visible[0].target.id);
+                    },
+                    { rootMargin: "-90px 0px -60% 0px", threshold: [0, 0.25] }
+                );
+                sections.forEach((s) => observer.observe(s));
+            }
+        })();
+    </script>
+</body>
+
+</html>

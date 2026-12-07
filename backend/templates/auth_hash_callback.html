@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Completing Sign In | AARU India</title>
+    <style>
+        body { background: #050505; color: #f5f5f7; font-family: system-ui, sans-serif; display: grid; place-items: center; min-height: 100vh; margin: 0; }
+        .box { padding: 24px 28px; border: 1px solid rgba(255,255,255,0.12); border-radius: 14px; background: #0b0b0d; text-align: center; font-size: 14px; color: #9a9aa3; }
+    </style>
+</head>
+<body>
+    <div class="box" id="statusBox">Finalizing secure workspace session...</div>
+    <script>
+    (async () => {
+        const nextPath = {{ next_path | tojson }};
+        const hash = window.location.hash.startsWith("#") ? window.location.hash.slice(1) : "";
+        const params = new URLSearchParams(hash);
+        const accessToken = params.get("access_token");
+        const refreshToken = params.get("refresh_token");
+        const expiresIn = parseInt(params.get("expires_in") || "3600", 10);
+
+        if (!accessToken) {
+            window.location.replace("/login?error=" + encodeURIComponent("No active auth code or session token found."));
+            return;
+        }
+        try {
+            const res = await fetch("/auth/session", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                credentials: "include",
+                body: JSON.stringify({
+                    access_token: accessToken,
+                    refresh_token: refreshToken,
+                    expires_in: Number.isFinite(expiresIn) ? expiresIn : 3600
+                })
+            });
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                window.location.replace("/login?error=" + encodeURIComponent(err.detail || "Session exchange failed."));
+                return;
+            }
+            history.replaceState(null, "", window.location.pathname);
+            window.location.replace(nextPath || "/studio");
+        } catch (_) {
+            window.location.replace("/login?error=" + encodeURIComponent("Failed to establish session."));
+        }
+    })();
+    </script>
+</body>
+</html>

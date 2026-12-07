@@ -1,0 +1,504 @@
+{% extends "base_studio.html" %}
+
+{% block extra_head %}
+<style>
+    .studio-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 20px;
+    }
+    .studio-tab {
+        padding: 10px 18px;
+        border-radius: 999px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--muted);
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    .studio-tab.active {
+        background: #ffffff;
+        color: #050505;
+        border-color: #ffffff;
+    }
+    .studio-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 320px;
+        gap: 20px;
+        align-items: start;
+    }
+    .panel-section { display: none; }
+    .panel-section.active { display: block; }
+    .section-title { font-size: 18px; font-weight: 600; margin-bottom: 6px; letter-spacing: -0.02em; }
+    .section-sub { font-size: 13px; color: var(--muted); margin-bottom: 18px; }
+    .metric-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+    .metric-box {
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 14px;
+    }
+    .metric-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .metric-val { font-size: 22px; font-weight: 700; margin-top: 4px; }
+    .chat-box {
+        background: #070709;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 14px;
+        min-height: 220px;
+        max-height: 360px;
+        overflow-y: auto;
+        margin-bottom: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+    .msg {
+        padding: 10px 13px;
+        border-radius: 10px;
+        font-size: 13px;
+        line-height: 1.55;
+        max-width: 88%;
+    }
+    .msg.user { align-self: flex-end; background: #1c1c24; border: 1px solid var(--border-strong); }
+    .msg.assistant { align-self: flex-start; background: #101014; border: 1px solid var(--border); }
+    .history-item {
+        padding: 11px 12px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: var(--surface-2);
+        margin-bottom: 8px;
+        font-size: 13px;
+    }
+    .history-item .meta { font-size: 11px; color: var(--muted); margin-top: 3px; }
+    pre.json-out {
+        margin-top: 14px;
+        background: #070709;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 14px;
+        font-size: 12px;
+        color: #d4d4dc;
+        max-height: 360px;
+        overflow: auto;
+        white-space: pre-wrap;
+    }
+    @media (max-width: 1024px) {
+        .studio-layout { grid-template-columns: 1fr; }
+        .metric-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:20px;flex-wrap:wrap;">
+    <div>
+        <h1 style="font-size:26px;font-weight:600;letter-spacing:-0.025em;">AARU Consumer Cognition Studio</h1>
+        <p style="font-size:14px;color:var(--muted);margin-top:4px;">Authenticated workspace for <b>{{ user.email }}</b> &bull; Zero-disclosure private tenant</p>
+    </div>
+    <div style="font-size:12px;color:var(--ok);border:1px solid rgba(52,211,153,0.3);padding:6px 12px;border-radius:999px;">
+        RLS Private Isolation Active
+    </div>
+</div>
+
+<div class="studio-tabs" role="tablist">
+    <button class="studio-tab" data-tab="simulator">1. 5-Pillar Market Simulator</button>
+    <button class="studio-tab" data-tab="interview">2. 1-on-1 Persona Interview</button>
+    <button class="studio-tab" data-tab="focus">3. Synthetic Focus Group</button>
+    <button class="studio-tab" data-tab="database">4. 1.47Cr Persona Explorer</button>
+</div>
+
+<div class="studio-layout">
+    <div>
+        <!-- TAB 1: SIMULATOR -->
+        <section class="card panel-section" id="tab-simulator">
+            <h2 class="section-title">5-Pillar Consumer Cognition Simulation</h2>
+            <p class="section-sub">PyTorch Two-Tower neural scoring + calibrated Indian Household DMU simulation (1 simulation credit).</p>
+            <div id="simToast" class="toast"></div>
+            <form id="simForm">
+                <div class="grid-2">
+                    <div>
+                        <label class="label">Product Name</label>
+                        <input id="simName" class="input" required value="{{ prefill_sub or 'Millet Protein Coffee Cold Brew' }}">
+                    </div>
+                    <div>
+                        <label class="label">Brand</label>
+                        <input id="simBrand" class="input" value="AARU Test Lab">
+                    </div>
+                    <div>
+                        <label class="label">Industry</label>
+                        <select id="simIndustry" class="select">
+                            {% for ind in industries %}
+                            <option value="{{ ind }}" {% if prefill_category and ind == prefill_category %}selected{% endif %}>{{ ind }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="label">Category</label>
+                        <input id="simCategory" class="input" required value="{{ prefill_category or 'Food, Beverage & FMCG' }}">
+                    </div>
+                    <div>
+                        <label class="label">Price (INR)</label>
+                        <input id="simPrice" class="input" type="number" min="1" step="1" required value="149">
+                    </div>
+                    <div>
+                        <label class="label">Novelty Tier</label>
+                        <select id="simNovelty" class="select">
+                            <option value="Incremental Upgrade">Incremental Upgrade</option>
+                            <option value="Substantial Innovation">Substantial Innovation</option>
+                            <option value="Breakthrough / Radical New Category">Breakthrough / Radical New Category</option>
+                        </select>
+                    </div>
+                </div>
+                <div style="margin-top:14px;">
+                    <label class="label">Product Concept &amp; USP</label>
+                    <textarea id="simDesc" class="textarea" rows="3" placeholder="Ready-to-drink zero-sugar cold brew with 15g plant protein tailored for Tier-1/Tier-2 professionals."></textarea>
+                </div>
+                <div style="margin-top:16px;display:flex;gap:12px;align-items:center;">
+                    <button type="submit" id="simRunBtn" class="btn btn-primary">Run 10,000-Persona Simulation</button>
+                    <span style="font-size:12px;color:var(--muted);">Results automatically saved to your private history.</span>
+                </div>
+            </form>
+            <div id="simMetrics" class="metric-grid" style="display:none;"></div>
+            <pre id="simJson" class="json-out" style="display:none;"></pre>
+        </section>
+
+        <!-- TAB 2: INTERVIEW -->
+        <section class="card panel-section" id="tab-interview">
+            <h2 class="section-title">1-on-1 Qualitative Persona Interview (SSE Stream)</h2>
+            <p class="section-sub">Real-time streaming conversation grounded in a real 1.47Cr synthetic persona (1 interview credit).</p>
+            <div id="chatToast" class="toast"></div>
+            <div class="grid-3" style="margin-bottom:12px;">
+                <div>
+                    <label class="label">Persona ID (or Explorer pick)</label>
+                    <input id="chatPersonaId" class="input" placeholder="Auto-pick if blank">
+                </div>
+                <div>
+                    <label class="label">Product Being Tested</label>
+                    <input id="chatProduct" class="input" value="Zero-Sugar Millet Cold Brew">
+                </div>
+                <div>
+                    <label class="label">Price (INR)</label>
+                    <input id="chatPrice" class="input" type="number" value="149">
+                </div>
+            </div>
+            <div id="chatMessages" class="chat-box">
+                <div class="msg assistant">Ready. Enter a question below to interview an Indian consumer persona live.</div>
+            </div>
+            <form id="chatForm" style="display:flex;gap:10px;">
+                <input id="chatQuestion" class="input" required placeholder="Would you buy this at ₹149 in your monthly grocery budget? Why or why not?">
+                <button type="submit" id="chatSendBtn" class="btn btn-primary">Ask</button>
+            </form>
+        </section>
+
+        <!-- TAB 3: FOCUS GROUP -->
+        <section class="card panel-section" id="tab-focus">
+            <h2 class="section-title">Multi-Persona Focus Group Panel</h2>
+            <p class="section-sub">Moderated multi-round debate across demographically diverse Indian consumers (1 focus group credit).</p>
+            <div id="fgToast" class="toast"></div>
+            <form id="fgForm">
+                <div class="grid-2">
+                    <div>
+                        <label class="label">Product Title</label>
+                        <input id="fgName" class="input" required value="Smart UPI Expense Ring">
+                    </div>
+                    <div>
+                        <label class="label">Price (INR)</label>
+                        <input id="fgPrice" class="input" type="number" min="1" required value="4999">
+                    </div>
+                </div>
+                <div style="margin-top:12px;">
+                    <label class="label">Moderator Topic Prompt</label>
+                    <input id="fgPrompt" class="input" value="How do you react to paying ₹4,999 for a wearable ring instead of using your phone for UPI?">
+                </div>
+                <div style="margin-top:14px;">
+                    <button type="submit" id="fgRunBtn" class="btn btn-primary">Convene Focus Group</button>
+                </div>
+            </form>
+            <pre id="fgJson" class="json-out" style="display:none;"></pre>
+        </section>
+
+        <!-- TAB 4: DATABASE EXPLORER -->
+        <section class="card panel-section" id="tab-database">
+            <h2 class="section-title">1.47Cr DuckDB Synthetic Persona Explorer</h2>
+            <p class="section-sub">Parameterized queries over all 98 Parquet demographic shards (no credits deducted).</p>
+            <div id="dbToast" class="toast"></div>
+            <form id="dbForm">
+                <div class="grid-3">
+                    <div>
+                        <label class="label">City</label>
+                        <input id="dbCity" class="input" placeholder="e.g. Bengaluru, Bhopal">
+                    </div>
+                    <div>
+                        <label class="label">Occupation</label>
+                        <input id="dbOcc" class="input" placeholder="e.g. Software Engineer">
+                    </div>
+                    <div>
+                        <label class="label">Gender</label>
+                        <select id="dbGender" class="select">
+                            <option value="">Any</option>
+                            <option value="Female">Female</option>
+                            <option value="Male">Male</option>
+                        </select>
+                    </div>
+                </div>
+                <div style="margin-top:14px;">
+                    <button type="submit" id="dbRunBtn" class="btn btn-primary">Query Shards</button>
+                </div>
+            </form>
+            <pre id="dbJson" class="json-out" style="display:none;"></pre>
+        </section>
+    </div>
+
+    <!-- SIDEBAR: USER PRIVATE HISTORY -->
+    <aside class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+            <h3 style="font-size:15px;font-weight:600;">My Private Runs</h3>
+            <button type="button" id="refreshHistBtn" class="btn btn-sm">Refresh</button>
+        </div>
+        <div id="historyList" style="font-size:13px;color:var(--muted);">Loading private workspace history...</div>
+    </aside>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+    const initialNav = {{ initial_nav | tojson }};
+    const navMap = { simulator: "simulator", interview: "interview", focus: "focus", focus_group: "focus", database: "database", architecture: "simulator" };
+    const tabs = document.querySelectorAll(".studio-tab");
+    const panels = document.querySelectorAll(".panel-section");
+
+    function activateTab(tabName) {
+        const resolved = navMap[tabName] || "simulator";
+        tabs.forEach((b) => b.classList.toggle("active", b.dataset.tab === resolved));
+        panels.forEach((p) => p.classList.toggle("active", p.id === `tab-${resolved}`));
+    }
+    tabs.forEach((b) => b.addEventListener("click", () => activateTab(b.dataset.tab)));
+    activateTab(initialNav);
+
+    function showToast(id, msg, type = "err") {
+        const el = document.getElementById(id);
+        el.textContent = msg;
+        el.className = `toast show ${type}`;
+    }
+
+    async function loadHistory() {
+        const box = document.getElementById("historyList");
+        try {
+            const res = await fetch("/api/workspace/history", { credentials: "include" });
+            if (!res.ok) { box.textContent = "Unable to load history."; return; }
+            const data = await res.json();
+            const sims = data.simulations || [];
+            if (!sims.length) {
+                box.innerHTML = `<div style="color:var(--dim);">No saved simulations yet. Run your first simulation to store a private encrypted report here.</div>`;
+                return;
+            }
+            box.innerHTML = sims.map((s) => `
+                <div class="history-item">
+                    <div style="font-weight:600;color:var(--text);">${s.title || "Untitled Concept"}</div>
+                    <div class="meta">${s.status || "completed"} &bull; ${(s.created_at || "").slice(0, 10)}</div>
+                </div>
+            `).join("");
+        } catch (_) {
+            box.textContent = "Error loading private history.";
+        }
+    }
+    document.getElementById("refreshHistBtn").addEventListener("click", loadHistory);
+    loadHistory();
+
+    // 1. SIMULATOR
+    document.getElementById("simForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById("simRunBtn");
+        btn.disabled = true;
+        btn.textContent = "Simulating 10,000 Personas...";
+        document.getElementById("simToast").className = "toast";
+
+        const payload = {
+            product_name: document.getElementById("simName").value.trim(),
+            brand: document.getElementById("simBrand").value.trim() || "Brand",
+            industry: document.getElementById("simIndustry").value,
+            category: document.getElementById("simCategory").value.trim(),
+            price_inr: parseFloat(document.getElementById("simPrice").value || "149"),
+            novelty: document.getElementById("simNovelty").value,
+            description: document.getElementById("simDesc").value.trim(),
+            sample_size: 2000,
+            persist_to_db: true
+        };
+
+        try {
+            const res = await fetch("/api/simulate", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                credentials: "include",
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                showToast("simToast", data.detail || "Simulation error", "err");
+                return;
+            }
+            if (typeof data.credits_remaining === "number") {
+                document.getElementById("hdrSimCredits").textContent = data.credits_remaining;
+            }
+            const r = data.result || {};
+            const p1 = r.pillar_1_market_verdict || r.verdict || {};
+            const adoption = p1.adoption_rate ?? r.adoption_rate ?? "—";
+            const score = p1.overall_score ?? r.overall_score ?? "—";
+            const verdict = p1.go_no_go ?? p1.verdict ?? "Analyzed";
+            const metrics = document.getElementById("simMetrics");
+            metrics.style.display = "grid";
+            metrics.innerHTML = `
+                <div class="metric-box"><div class="metric-label">Sim ID</div><div class="metric-val" style="font-size:15px;">${data.simulation_id}</div></div>
+                <div class="metric-box"><div class="metric-label">Adoption Rate</div><div class="metric-val">${adoption}%</div></div>
+                <div class="metric-box"><div class="metric-label">Market Score</div><div class="metric-val">${score}</div></div>
+                <div class="metric-box"><div class="metric-label">Verdict</div><div class="metric-val" style="font-size:16px;color:var(--ok);">${verdict}</div></div>
+            `;
+            const pre = document.getElementById("simJson");
+            pre.style.display = "block";
+            pre.textContent = JSON.stringify(r, null, 2);
+            showToast("simToast", "Simulation completed & persisted to your private workspace.", "ok");
+            loadHistory();
+        } catch (err) {
+            showToast("simToast", "Network error executing simulation.", "err");
+        } finally {
+            btn.disabled = false;
+            btn.textContent = "Run 10,000-Persona Simulation";
+        }
+    });
+
+    // 2. INTERVIEW STREAM
+    const chatHistory = [];
+    document.getElementById("chatForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const qInput = document.getElementById("chatQuestion");
+        const q = qInput.value.trim();
+        if (!q) return;
+
+        const pid = document.getElementById("chatPersonaId").value.trim();
+        const box = document.getElementById("chatMessages");
+        box.innerHTML += `<div class="msg user"></div>`;
+        box.lastElementChild.textContent = q;
+        const replyDiv = document.createElement("div");
+        replyDiv.className = "msg assistant";
+        replyDiv.textContent = "Thinking...";
+        box.appendChild(replyDiv);
+        box.scrollTop = box.scrollHeight;
+        qInput.value = "";
+
+        const payload = {
+            persona_id: pid || null,
+            persona_profile: pid ? null : { age: 29, gender: "Female", city: "Pune", occupation: "Product Manager", income_inr: 1100000 },
+            product: {
+                name: document.getElementById("chatProduct").value.trim(),
+                category: "Consumer Product",
+                price_inr: parseFloat(document.getElementById("chatPrice").value || "149")
+            },
+            question: q,
+            history: chatHistory.slice(-10)
+        };
+
+        try {
+            const res = await fetch("/api/interview/stream", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                credentials: "include",
+                body: JSON.stringify(payload)
+            });
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                replyDiv.textContent = err.detail || "Interview request failed.";
+                return;
+            }
+            const reader = res.body.getReader();
+            const decoder = new TextDecoder();
+            let textAcc = "";
+            replyDiv.textContent = "";
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                const chunk = decoder.decode(value, { stream: true });
+                for (const line of chunk.split("\n\n")) {
+                    if (!line.startsWith("data: ")) continue;
+                    const evt = JSON.parse(line.slice(6));
+                    if (evt.token) {
+                        textAcc += evt.token;
+                        replyDiv.textContent = textAcc;
+                        box.scrollTop = box.scrollHeight;
+                    }
+                    if (typeof evt.credits_remaining === "number") {
+                        document.getElementById("hdrChatCredits").textContent = evt.credits_remaining;
+                    }
+                }
+            }
+            chatHistory.push({ role: "user", content: q }, { role: "assistant", content: textAcc });
+        } catch (_) {
+            replyDiv.textContent = "Stream connection interrupted.";
+        }
+    });
+
+    // 3. FOCUS GROUP
+    document.getElementById("fgForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById("fgRunBtn");
+        btn.disabled = true;
+        btn.textContent = "Running Panel...";
+        try {
+            const res = await fetch("/api/focus-group", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                credentials: "include",
+                body: JSON.stringify({
+                    product: {
+                        name: document.getElementById("fgName").value.trim(),
+                        category: "Consumer Innovation",
+                        price_inr: parseFloat(document.getElementById("fgPrice").value || "999")
+                    },
+                    topic_prompts: [document.getElementById("fgPrompt").value.trim()]
+                })
+            });
+            const data = await res.json();
+            if (!res.ok) { showToast("fgToast", data.detail || "Focus group failed.", "err"); return; }
+            if (typeof data.credits_remaining === "number") {
+                document.getElementById("hdrFgCredits").textContent = data.credits_remaining;
+            }
+            const pre = document.getElementById("fgJson");
+            pre.style.display = "block";
+            pre.textContent = JSON.stringify(data.result, null, 2);
+            showToast("fgToast", "Focus group completed.", "ok");
+        } finally {
+            btn.disabled = false;
+            btn.textContent = "Convene Focus Group";
+        }
+    });
+
+    // 4. DATABASE EXPLORER
+    document.getElementById("dbForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const body = { limit: 10 };
+        const city = document.getElementById("dbCity").value.trim();
+        const occ = document.getElementById("dbOcc").value.trim();
+        const gender = document.getElementById("dbGender").value;
+        if (city) body.city = city;
+        if (occ) body.occupation = occ;
+        if (gender) body.gender = gender;
+
+        const res = await fetch("/api/database/query", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            credentials: "include",
+            body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        if (!res.ok) { showToast("dbToast", data.detail || "Query failed.", "err"); return; }
+        const pre = document.getElementById("dbJson");
+        pre.style.display = "block";
+        pre.textContent = JSON.stringify(data, null, 2);
+    });
+})();
+</script>
+{% endblock %}

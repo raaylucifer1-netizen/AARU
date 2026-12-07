@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>The Next Layer of Intelligence</title>
+    <meta name="description"
+        content="AARU India — A unified AI market intelligence infrastructure platform modeling real Indian consumer cognition across 14.7 Million synthetic personas in under 30 seconds.">
+    <meta name="keywords"
+        content="AARU India, AI Infrastructure, Market Intelligence, In-Silicon Consumer Research, Two-Tower Neural Network, Indian Household DMU, Synthetic Focus Groups">
+
+    <!-- Google Fonts: Manrope Variable (200-800) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@200..800&display=swap" rel="stylesheet">
+
+    <!-- Cache-Control -->
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="styles.css?v=20261207_fix">
+
+    <!-- Force-Scroll to Top on Reload -->
+    <script>
+        if ('scrollRestoration' in history) {
+            history.scrollRestoration = 'manual';
+        }
+        if (window.location.hash) {
+            history.replaceState(null, "", window.location.pathname + window.location.search);
+        }
+        window.scrollTo(0, 0);
+        if (document.documentElement) document.documentElement.scrollTop = 0;
+        if (document.body) document.body.scrollTop = 0;
+    </script>
+</head>
+
+<body>
+
+    <!-- Precision Square Reticle Cursor -->
+    <canvas id="cursorRingCanvas" class="cursor-ring-canvas" aria-hidden="true"></canvas>
+    <div class="cursor-reticle" id="cursorReticle" aria-hidden="true">
+        <div id="cursorSquare" class="cursor-square" aria-hidden="true"></div>
+        <div id="cursorDot" class="cursor-dot" aria-hidden="true"></div>
+    </div>
+
+    <!-- ============================================================
+         STAGE: FIRST VIEWPORT HERO COMPOSITION (1487 x 1058 Comp)
+         ============================================================ -->
+    <div class="stage" id="overview">
+
+        <!-- Full-Bleed Looping CloudFront Video Plate -->
+        <div class="plate" aria-hidden="true">
+            <video class="plate-video" autoplay muted loop playsinline preload="auto" aria-hidden="true">
+                <source
+                    src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260808_112712_da9d53df-6d27-4b12-bdf6-aa9dc2622bdf.mp4"
+                    type="video/mp4">
+            </video>
+        </div>
+
+        <!-- Minimal Topbar (Brand SVG + Centered Links + White Pill CTA + Mobile Burger) -->
+        <header class="topbar" id="siteHeader">
+            <a href="#overview" class="brand" aria-label="Home">
+                <svg viewBox="0 0 31.5 48.5" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <defs>
+                        <linearGradient id="bg1" x1="8" y1="0" x2="34.1" y2="28.9" gradientUnits="userSpaceOnUse">
+                            <stop offset="0" stop-color="#9e9e9e" />
+                            <stop offset="0.28" stop-color="#a6a6a6" />
+                            <stop offset="0.34" stop-color="#a3a3a3" />
+                            <stop offset="0.40" stop-color="#3a3a3a" />
+                            <stop offset="0.55" stop-color="#414141" />
+                            <stop offset="0.60" stop-color="#7a7a7a" />
+                            <stop offset="0.68" stop-color="#8e8e8e" />
+                            <stop offset="0.80" stop-color="#a9a9a9" />
+                            <stop offset="0.95" stop-color="#c4c4c4" />
+                            <stop offset="1" stop-color="#cccccc" />
+                        </linearGradient>
+                    </defs>
+                    <path d="M21.5 0 L21.5 19.5 L31.5 19.5 L31.5 29 L10 48.5 L10 28.5 L0.5 28.5 L0.5 18.5 Z"
+                        fill="url(#bg1)" />
+                    <rect x="0.5" y="18.5" width="9" height="10" fill="#fdfdfd" />
+                    <rect x="22" y="19.5" width="9.5" height="9.5" fill="#fdfdfd" />
+                </svg>
+            </a>
+
+            <nav class="links" aria-label="Primary">
+                <a href="#about">About</a>
+                <a href="#pillars">Features</a>
+                <a href="#taxonomy">Taxonomy</a>
+                <a href="#contact">Contact</a>
+            </nav>
+
+            <a href="http://localhost:8501" data-studio-nav="simulator" target="_blank" class="pill pill-nav">
+                <span>Get Started</span>
+            </a>
+
+            <button class="burger" id="burger" type="button" aria-label="Open menu" aria-expanded="false"
+                aria-controls="menu">
+                <i></i>
+                <i></i>
+            </button>
+        </header>
+
+        <!-- Mobile / Portrait Full-Screen Overlay Menu -->
+        <nav class="menu" id="menu" aria-hidden="true" aria-label="Mobile Navigation">
+            <div class="menu-inner">
+                <p class="menu-eyebrow">Menu</p>
+                <ul class="menu-list">
+                    <li><a href="#about">About</a></li>
+                    <li><a href="#pillars">Features</a></li>
+                    <li><a href="#taxonomy">Taxonomy</a></li>
+                    <li><a href="#contact">Contact</a></li>
+                </ul>
+                <div class="menu-foot">
+                    <a href="http://localhost:8501" data-studio-nav="simulator" target="_blank" class="pill">
+                        <span>Get Started</span>
+                    </a>
+                    <a href="#pillars" class="ghost">View Architecture</a>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Hero Typography & CTA Pair -->
+        <main class="hero">
+            <h1 class="headline">
+                <span>The Next Layer</span>
+                <span>of Intelligence</span>
+            </h1>
+            <p class="sub">
+                <span>An AI-driven intelligence engine to model markets,</span>
+                <span>and decode consumer behavior, at scale.</span>
+            </p>
+            <div class="actions">
+                <a href="http://localhost:8501" data-studio-nav="simulator" target="_blank" class="pill pill-cta">
+                    <span>Get Started</span>
+                </a>
+                <a href="#pillars" class="ghost">View Architecture</a>
+            </div>
+        </main>
+    </div>
+
+    <!-- ============================================================
+         LOWER CONTENT SECTIONS (Seamless #050505 Void Architecture)
+         ============================================================ -->
+    <div class="page-flow">
+
+        <!-- About / The Paradigm Shift: Legacy vs AARU Cognitive Engine -->
+        <section class="comparison-section" id="about">
+            <div class="container">
+                <div class="section-header text-center">
+                    <span class="section-tag">AARU COGNITIVE INFRASTRUCTURE</span>
+                    <h2 class="section-title">Why Legacy Market Research Fails Indian Founders</h2>
+                    <p class="section-subtitle">Replace 8–12 weeks of biased ₹50-Lakh survey panels with continuous
+                        in-silicon neural simulation across 14.7 Million synthetic Indian consumers.</p>
+                </div>
+
+                <!-- Architectural Telemetry Bar (Moved cleanly out of hero per comp rules) -->
+                <div class="telemetry-strip">
+                    <div class="telemetry-cell">
+                        <span class="telemetry-val">1.47 Cr</span>
+                        <span class="telemetry-lbl">Synthetic Personas</span>
+                    </div>
+                    <div class="telemetry-cell">
+                        <span class="telemetry-val">1.28M</span>
+                        <span class="telemetry-lbl">Trainable Weights</span>
+                    </div>
+                    <div class="telemetry-cell">
+                        <span class="telemetry-val">&lt; 30s</span>
+                        <span class="telemetry-lbl">In-Silicon Latency</span>
+                    </div>
+                    <div class="telemetry-cell">
+                        <span class="telemetry-val">100%</span>
+                        <span class="telemetry-lbl">Unvarnished Truth</span>
+                    </div>
+                </div>
+
+                <div class="comparison-grid">
+                    <div class="comparison-card legacy-card">
+                        <div class="card-head">
+                            <span class="card-icon muted-icon">✕</span>
+                            <h3>The Broken Past: Legacy Research Agencies</h3>
+                        </div>
+                        <ul class="comparison-list">
+                            <li><b>Agonizing Latency:</b> 8 to 12 weeks of field recruitment, manual questionnaires, and
+                                transcribing.</li>
+                            <li><b>Extortionate Pricing:</b> ₹25 Lakhs to ₹1 Crore for a single static research report.
+                            </li>
+                            <li><b>Microscopic Sample Size:</b> Typically just 200–500 urban respondents, completely
+                                ignoring Bharat & Tier-2/3 reality.</li>
+                            <li><b>Social Desirability Bias:</b> Interviewees say "Yes, I will buy this luxury perfume"
+                                to please the surveyor, then abandon cart.</li>
+                            <li><b>Blind to Indian Household DMU:</b> Ignores multi-generational veto friction, pocket
+                                money ceilings, and UPI cash flow.</li>
+                            <li><b>Sugar-Coated Reports:</b> Consultancies deliver praise slides to protect their
+                                retainer fees rather than warning founders of fatal unit-economic traps.</li>
+                        </ul>
+                    </div>
+
+                    <div class="comparison-card aaru-card">
+                        <div class="card-head">
+                            <span class="card-icon ink-icon">⚡</span>
+                            <h3>The In-Silicon Future: AARU Cognitive Engine</h3>
+                        </div>
+                        <ul class="comparison-list">
+                            <li><b>Instant In-Silicon Testing:</b> Under 30 seconds to run 10,000 statistically
+                                representative synthetic personas.</li>
+                            <li><b>Fraction of Cost:</b> Less than ₹500 in compute versus massive research budgets.</li>
+                            <li><b>14.7M Columnar Population:</b> DuckDB zero-copy architecture spanning all Indian
+                                socio-economic deciles and NSSO census data.</li>
+                            <li><b>Grounded Microeconomic Physics:</b> Continuous dual-sigmoid spending autonomy curves
+                                determine actual purchase threshold.</li>
+                            <li><b>Real-Time Internet Grounding:</b> Google Gemini 2.5 audits competitor price points,
+                                substitutes, and consumer reviews live.</li>
+                            <li><b>Unvarnished Brutal Truth:</b> Zero agency flattery. Identifies fatal flaws in
+                                pricing, margin cannibalization, and provides actionable remedies.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Features / The 6 Strategic Pillars Continuous String Marquee -->
+        <section class="pillars-section" id="pillars">
+            <div class="string-section-wrapper">
+                <div class="container">
+                    <div class="section-header text-center">
+                        <span class="section-tag">SYSTEM ARCHITECTURE</span>
+                        <h2 class="section-title">The 6 Strategic Pillars of Market Intelligence</h2>
+                        <p class="section-subtitle">A holistic, mathematically grounded decision intelligence stack
+                            engineered specifically for the Indian consumer economy.</p>
+                    </div>
+                </div>
+
+                <!-- Horizon String & Marquee Track -->
+                <div class="string-stage" id="stringStage">
+                    <div class="cards-marquee-viewport" id="cardsMarqueeViewport">
+                        <div class="center-laser-string">
+                            <div class="string-beam-core"></div>
+                        </div>
+
+                        <div class="cards-marquee-track" id="cardsMarqueeTrack">
+
+                            <!-- ================= RAIL 1 ================= -->
+                            <div class="lead-features-banner" aria-label="Architecture">
+                                <svg class="lead-features-svg" viewBox="0 0 1180 150" xmlns="http://www.w3.org/2000/svg"
+                                    role="img" aria-label="Architecture">
+                                    <defs>
+                                        <clipPath id="leadGoldCutR1">
+                                            <polygon points="0,0 340,0 280,150 0,150" />
+                                        </clipPath>
+                                        <clipPath id="leadGlyphMaskR1">
+                                            <text x="10" y="122" class="svg-feat-glyph">ARCHITECTURE</text>
+                                        </clipPath>
+                                    </defs>
+                                    <text x="10" y="122" class="svg-feat-glyph feat-hollow">ARCHITECTURE</text>
+                                    <text x="10" y="122" class="svg-feat-glyph feat-solid"
+                                        clip-path="url(#leadGoldCutR1)">ARCHITECTURE</text>
+                                    <g clip-path="url(#leadGlyphMaskR1)">
+                                        <line x1="340" y1="0" x2="280" y2="150" stroke="#ffffff" stroke-width="2.6"
+                                            stroke-linecap="round" />
+                                    </g>
+                                </svg>
+                            </div>
+
+                            <!-- Playcard 01 -->
+                            <div class="string-playcard" data-card-index="1">
+                                <div class="playcard-header">
+                                    <span class="card-year-tag">01</span>
+                                </div>
+                                <h3 class="playcard-title">PERCEPTION &amp; SENTIMENT TOWER</h3>
+                                <p class="playcard-desc">
+                                    Calculates semantic-psychological resonance between product attributes and 6 latent
+                                    consumer facets (Financial, Sensory, Cultural, Utility, Risk, Brand). Yields
+                                    predicted star ratings and NPS polarity.
+                                </p>
+                            </div>
+
+                            <!-- Playcard 02 -->
+                            <div class="string-playcard" data-card-index="2">
+                                <div class="playcard-header">
+                                    <span class="card-year-tag">02</span>
+                                </div>
+                                <h3 class="playcard-title">MICRO-DEMOGRAPHICS &amp; OMNICHANNEL GTM</h3>
+                                <p class="playcard-desc">
+                                    Dissects purchase intent across Indian urban tiers (Metros vs Tier-2 vs Tier-3), age
+                                    brackets, and gender cohorts. Recommends channel allocations: Quick-Commerce, Brand
+                                    D2C, Amazon/Flipkart, or Offline MBOs.
+                                </p>
+                            </div>
+
+                            <!-- Playcard 03 -->
+                            <div class="string-playcard" data-card-index="3">
+                                <div class="playcard-header">
+                                    <span class="card-year-tag">03</span>
+                                </div>
+                                <h3 class="playcard-title">HOUSEHOLD DMU &amp; PAYMENT PHYSICS</h3>
+                                <p class="playcard-desc">
+                                    Models the real Indian home: autonomous spending limits for dependents, primary
+                                    breadwinner veto power, and realistic payment splits (UPI, NetBanking, COD vs
+                                    Financed Credit).
+                                </p>
+                            </div>
+
+                            <!-- Playcard 04 -->
+                            <div class="string-playcard" data-card-index="4">
+                                <div class="playcard-header">
+                                    <span class="card-year-tag">04</span>
+                                </div>
+                                <h3 class="playcard-title">BASS INNOVATION DIFFUSION DYNAMICS</h3>
+                                <p class="playcard-desc">
+                                    Models 24-month adoption velocity using continuous innovation (p) and imitation (q)
+                                    differential equations. Analytically projects peak growth month and word-of-mouth
+                                    compounding.
+                                </p>
+                            </div>
+
+                            <!-- Playcard 05 -->
+                            <div class="string-playcard" data-card-index="5">
+                                <div class="playcard-header">
+                                    <span class="card-year-tag">05</span>
+                                </div>
+                                <h3 class="playcard-title">UNVARNISHED BRUTAL REALITY CHECK</h3>
+                                <p class="playcard-desc">
+                                    Zero agency flattery. Identifies fatal flaws in pricing, margin cannibalization,
+                                    trust deficits, and gatekeeper resistance, followed by prioritized, actionable
+                                    operational fixes.
+                                </p>
+                            </div>
+
+                            <!-- Playcard 06 -->
+                            <div class="string-playcard highlight-playcard" data-card-index="6">
+                                <div class="playcard-header">
+                                    <span class="card-year-tag">06</span>
+                                </div>
+                                <h3 class="playcard-title">LIVE WEB GROUNDING &amp; SELF-LEARNING</h3>
+                                <p class="playcard-desc">
+                                    Connects directly to live internet intelligence via Google Gemini API to benchmark
+                                    real-time competitors. Background online gradients update model weights on every
+                                    newly queried category.
+                                </p>
+                            </div>
+
+                            <div class="rail-spacer" aria-hidden="true"></div>
+
+                            <!-- ================= RAIL 2 (SEAMLESS LOOP) ================= -->
+                            <div class="lead-features-banner" aria-hidden="true">
+                                <svg class="lead-features-svg" viewBox="0 0 1180 150" xmlns="http://www.w3.org/2000/svg"
+                                    role="img" aria-hidden="true">
+                                    <defs>
+                                        <clipPath id="leadGoldCutR2">
+                                            <polygon points="0,0 340,0 280,150 0,150" />
+                                        </clipPath>
+                                        <clipPath id="leadGlyphMaskR2">
+                                            <text x="10" y="122" class="svg-feat-glyph">ARCHITECTURE</text>
+                                        </clipPath>
+                                    </defs>
+                                    <text x="10" y="122" class="svg-feat-glyph feat-hollow">ARCHITECTURE</text>
+                                    <text x="10" y="122" class="svg-feat-glyph feat-solid"
+                                        clip-path="url(#leadGoldCutR2)">ARCHITECTURE</text>
+                                    <g clip-path="url(#leadGlyphMaskR2)">
+                                        <line x1="340" y1="0" x2="280" y2="150" stroke="#ffffff" stroke-width="2.6"
+                                            stroke-linecap="round" />
+                                    </g>
+                                </svg>
+                            </div>
+
+                            <div class="string-playcard" data-card-index="1" aria-hidden="true">
+                                <div class="playcard-header"><span class="card-year-tag">01</span></div>
+                                <h3 class="playcard-title">PERCEPTION &amp; SENTIMENT TOWER</h3>
+                                <p class="playcard-desc">
+                                    Calculates semantic-psychological resonance between product attributes and 6 latent
+                                    consumer facets (Financial, Sensory, Cultural, Utility, Risk, Brand). Yields
+                                    predicted star ratings and NPS polarity.
+                                </p>
+                            </div>
+
+                            <div class="string-playcard" data-card-index="2" aria-hidden="true">
+                                <div class="playcard-header"><span class="card-year-tag">02</span></div>
+                                <h3 class="playcard-title">MICRO-DEMOGRAPHICS &amp; OMNICHANNEL GTM</h3>
+                                <p class="playcard-desc">
+                                    Dissects purchase intent across Indian urban tiers (Metros vs Tier-2 vs Tier-3), age
+                                    brackets, and gender cohorts. Recommends channel allocations: Quick-Commerce, Brand
+                                    D2C, Amazon/Flipkart, or Offline MBOs.
+                                </p>
+                            </div>
+
+                            <div class="string-playcard" data-card-index="3" aria-hidden="true">
+                                <div class="playcard-header"><span class="card-year-tag">03</span></div>
+                                <h3 class="playcard-title">HOUSEHOLD DMU &amp; PAYMENT PHYSICS</h3>
+                                <p class="playcard-desc">
+                                    Models the real Indian home: autonomous spending limits for dependents, primary
+                                    breadwinner veto power, and realistic payment splits (UPI, NetBanking, COD vs
+                                    Financed Credit).
+                                </p>
+                            </div>
+
+                            <div class="string-playcard" data-card-index="4" aria-hidden="true">
+                                <div class="playcard-header"><span class="card-year-tag">04</span></div>
+                                <h3 class="playcard-title">BASS INNOVATION DIFFUSION DYNAMICS</h3>
+                                <p class="playcard-desc">
+                                    Models 24-month adoption velocity using continuous innovation (p) and imitation (q)
+                                    differential equations. Analytically projects peak growth month and word-of-mouth
+                                    compounding.
+                                </p>
+                            </div>
+
+                            <div class="string-playcard" data-card-index="5" aria-hidden="true">
+                                <div class="playcard-header"><span class="card-year-tag">05</span></div>
+                                <h3 class="playcard-title">UNVARNISHED BRUTAL REALITY CHECK</h3>
+                                <p class="playcard-desc">
+                                    Zero agency flattery. Identifies fatal flaws in pricing, margin cannibalization,
+                                    trust deficits, and gatekeeper resistance, followed by prioritized, actionable
+                                    operational fixes.
+                                </p>
+                            </div>
+
+                            <div class="string-playcard highlight-playcard" data-card-index="6" aria-hidden="true">
+                                <div class="playcard-header"><span class="card-year-tag">06</span></div>
+                                <h3 class="playcard-title">LIVE WEB GROUNDING &amp; SELF-LEARNING</h3>
+                                <p class="playcard-desc">
+                                    Connects directly to live internet intelligence via Google Gemini API to benchmark
+                                    real-time competitors. Background online gradients update model weights on every
+                                    newly queried category.
+                                </p>
+                            </div>
+
+                            <div class="rail-spacer" aria-hidden="true"></div>
+                        </div>
+                    </div>
+
+                    <div class="string-bottom-hud">
+                        <div class="hud-center-diamonds" id="hudDiamonds">
+                            <span class="hud-diamond active" data-index="1">◆</span>
+                            <span class="hud-diamond" data-index="2">◆</span>
+                            <span class="hud-diamond" data-index="3">◆</span>
+                            <span class="hud-diamond" data-index="4">◆</span>
+                            <span class="hud-diamond" data-index="5">◆</span>
+                            <span class="hud-diamond" data-index="6">◆</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Universal Product Taxonomy (Static Grid + Floating Shared-Element Overlay) -->
+        <section class="taxonomy-section" id="taxonomy">
+            <div class="container">
+                <div class="section-header text-center">
+                    <span class="section-tag">LAYER 1 &amp; 2 ENGINE</span>
+                    <h2 class="section-title">Universal Product Taxonomy Matrix</h2>
+                    <p class="section-subtitle">Click any industry sector below to elevate its sub-sectors in a focused
+                        workspace and launch live market simulations in Studio.</p>
+                </div>
+
+                <!-- Unified Toolbar: Search & Sector Telemetry -->
+                <div class="taxonomy-toolbar">
+                    <div class="taxonomy-toolbar-left">
+                        <span class="taxonomy-toolbar-badge">AARU LAYER 1 • 23 INDUSTRIAL SECTORS</span>
+                        <span class="taxonomy-toolbar-count" id="sectorMatrixCount">23 / 23 Sectors</span>
+                    </div>
+                    <div class="taxonomy-gooey-mount" id="taxonomyGooeyMount">
+                        <div class="sek-frame" id="gooeySearchFrame">
+                            <span class="sek-ruler" id="gooeySearchRuler" aria-hidden="true">Search any sector,
+                                sub-sector, or product...</span>
+                            <div class="sek-stage" id="gooeySearchStage">
+                                <div class="sek-skin" id="gooeySearchSkin">
+                                    <svg class="sek-svg" id="gooeySearchSvg" aria-hidden="true">
+                                        <g id="gooeySkins" stroke-linejoin="round">
+                                            <path class="sek-ring" fill="none" stroke="#f7f7f7" stroke-width="5"></path>
+                                            <path class="sek-fill" fill="#1c1c1e" stroke="#1c1c1e" stroke-width="1">
+                                            </path>
+                                            <path class="sek-border" fill="none" stroke="rgba(255,255,255,0.14)"
+                                                stroke-width="1"></path>
+                                        </g>
+                                        <g id="gooeyLensAt">
+                                            <g id="gooeyLensLean">
+                                                <g id="gooeyLensGlyph" fill="none" stroke="#f7f7f7" stroke-width="2"
+                                                    stroke-linecap="round">
+                                                    <circle cx="7.6" cy="7.6" r="5.4"></circle>
+                                                    <path d="M11.6 11.6 L15.4 15.4"></path>
+                                                </g>
+                                            </g>
+                                        </g>
+                                    </svg>
+                                    <input type="text" id="taxonomySearchInput" class="sek-field"
+                                        placeholder="Search any sector, sub-sector, or product..."
+                                        aria-label="Search taxonomy" tabindex="-1" autocomplete="off"
+                                        spellcheck="false">
+                                    <button type="button" id="gooeySearchBtn" class="sek-hit"
+                                        aria-label="Open search"></button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Static Sector Grid (Zero Layout Shift) -->
+                <div class="sector-plates-grid" id="sectorPlatesGrid"></div>
+            </div>
+        </section>
+
+        <!-- Founding Engineering Team -->
+        <section class="team-section" id="team">
+            <div class="container">
+                <div class="section-header text-center">
+                    <span class="section-tag">THE ARCHITECTS</span>
+                    <h2 class="section-title">Core Founding Engineering Team</h2>
+                    <p class="section-subtitle">The minds behind AARU's Two-Tower Neural Backbone, Columnar Synthetic
+                        Database, and Indian Household DMU Economics.</p>
+                </div>
+
+                <div class="team-grid">
+                    <div class="team-card">
+                        <div class="team-portrait-wrapper">
+                            <div class="team-portrait-monogram" aria-hidden="true">
+                                <svg class="monogram-rings" viewBox="0 0 320 320" fill="none"
+                                    xmlns="http://www.w3.org/2000/svg">
+                                    <circle cx="160" cy="148" r="114" stroke="rgba(255,255,255,0.08)"
+                                        stroke-width="1" />
+                                    <circle cx="160" cy="148" r="88" stroke="rgba(255,255,255,0.13)" stroke-width="1"
+                                        stroke-dasharray="2 6" />
+                                    <polygon points="160,64 233,106 233,190 160,232 87,190 87,106"
+                                        stroke="rgba(255,255,255,0.11)" stroke-width="1" />
+                                    <circle cx="160" cy="148" r="64" stroke="rgba(255,255,255,0.1)" stroke-width="1" />
+                                    <line x1="20" y1="148" x2="300" y2="148" stroke="rgba(255,255,255,0.05)"
+                                        stroke-width="1" />
+                                    <line x1="160" y1="18" x2="160" y2="278" stroke="rgba(255,255,255,0.05)"
+                                        stroke-width="1" />
+                                </svg>
+                                <span class="monogram-initials monogram-initials--wide">RAAY</span>
+                            </div>
+                            <div class="portrait-overlay"></div>
+                            <span class="team-role-badge">AI Systems &amp; Neural Architect</span>
+                        </div>
+                        <div class="team-info">
+                            <h3 class="team-name">Ravikant Upadhyay</h3>
+                            <div class="team-title">Founding AI Architect &amp; Deep Learning Lead</div>
+                            <div class="team-credentials">Deep Learning Systems &amp; Representation Learning</div>
+                            <p class="team-bio">
+                                Designed AARU's 1,281,566-parameter Dense Two-Tower Neural Network, 6 cognitive facet
+                                encoders (Financial, Sensory, Cultural, Utility, Risk, Brand), and vectorized DuckDB
+                                persona retrieval engine. Pioneered continuous online gradient self-learning so the
+                                model autonomously adapts weights on every real-world user query.
+                            </p>
+                            <div class="team-skills">
+                                <span class="skill-tag">Two-Tower Net</span>
+                                <span class="skill-tag">PyTorch MoE</span>
+                                <span class="skill-tag">DuckDB 1.47Cr</span>
+                                <span class="skill-tag">Continuous Learning</span>
+                                <span class="skill-tag">Cross-Attention</span>
+                            </div>
+                            <div class="team-links">
+                                <a href="mailto:raaylucifer1@gmail.com"><span>Email ✉</span></a>
+                                <a href="https://github.com/raaylucifer1-netizen" target="_blank"><span>GitHub
+                                        ↗</span></a>
+                                <a href="https://www.linkedin.com/in/ravikant-upadhyay-385171370/"
+                                    target="_blank"><span>LinkedIn ↗</span></a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="team-card">
+                        <div class="team-portrait-wrapper">
+                            <div class="team-portrait-monogram" aria-hidden="true">
+                                <svg class="monogram-rings" viewBox="0 0 320 320" fill="none"
+                                    xmlns="http://www.w3.org/2000/svg">
+                                    <circle cx="160" cy="148" r="114" stroke="rgba(255,255,255,0.08)"
+                                        stroke-width="1" />
+                                    <circle cx="160" cy="148" r="90" stroke="rgba(255,255,255,0.14)" stroke-width="1"
+                                        stroke-dasharray="6 4" />
+                                    <circle cx="160" cy="148" r="64" stroke="rgba(255,255,255,0.11)" stroke-width="1" />
+                                    <line x1="64" y1="52" x2="256" y2="244" stroke="rgba(255,255,255,0.05)"
+                                        stroke-width="1" />
+                                    <line x1="256" y1="52" x2="64" y2="244" stroke="rgba(255,255,255,0.05)"
+                                        stroke-width="1" />
+                                    <line x1="20" y1="148" x2="300" y2="148" stroke="rgba(255,255,255,0.05)"
+                                        stroke-width="1" />
+                                    <line x1="160" y1="18" x2="160" y2="278" stroke="rgba(255,255,255,0.05)"
+                                        stroke-width="1" />
+                                </svg>
+                                <span class="monogram-initials monogram-initials--wide">KAS</span>
+                            </div>
+                            <div class="portrait-overlay"></div>
+                            <span class="team-role-badge">Product &amp; Behavioral Economics</span>
+                        </div>
+                        <div class="team-info">
+                            <h3 class="team-name">Kashish Kumari</h3>
+                            <div class="team-title">Chief Product &amp; Behavioral Economics Lead</div>
+                            <div class="team-credentials">Quantitative Consumer Economist • Indian Retail Physics</div>
+                            <p class="team-bio">
+                                Formulated the continuous dual-sigmoid Indian Household Decision-Making Unit (DMU)
+                                equations, micro-demographic GTM channel mapping, and Bass Innovation Diffusion
+                                mechanics. Architect of the live Google Gemini web intelligence competitor audit and
+                                unvarnished commercial brutal truth critique framework.
+                            </p>
+                            <div class="team-skills">
+                                <span class="skill-tag">Household DMU</span>
+                                <span class="skill-tag">Bass Diffusion</span>
+                                <span class="skill-tag">Gemini Grounding</span>
+                                <span class="skill-tag">Retail Physics</span>
+                                <span class="skill-tag">Brutal Reality Check</span>
+                            </div>
+                            <div class="team-links">
+                                <a href="mailto:kumarikashish627@gmail.com"><span>Email ✉</span></a>
+                                <a href="https://github.com/kumarikashish627" target="_blank"><span>GitHub ↗</span></a>
+                                <a href="https://www.linkedin.com/in/kashish-kumari-460388373?utm_source=share&utm_campaign=share_via&utm_content=profile&utm_medium=android_app"
+                                    target="_blank"><span>LinkedIn ↗</span></a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="team-card">
+                        <div class="team-portrait-wrapper">
+                            <div class="team-portrait-monogram" aria-hidden="true">
+                                <svg class="monogram-rings" viewBox="0 0 320 320" fill="none"
+                                    xmlns="http://www.w3.org/2000/svg">
+                                    <circle cx="160" cy="148" r="112" stroke="rgba(255,255,255,0.08)"
+                                        stroke-width="1" />
+                                    <circle cx="160" cy="148" r="82" stroke="rgba(255,255,255,0.14)" stroke-width="1"
+                                        stroke-dasharray="4 6" />
+                                    <circle cx="160" cy="148" r="54" stroke="rgba(255,255,255,0.09)" stroke-width="1" />
+                                    <line x1="20" y1="148" x2="300" y2="148" stroke="rgba(255,255,255,0.05)"
+                                        stroke-width="1" />
+                                    <line x1="160" y1="18" x2="160" y2="278" stroke="rgba(255,255,255,0.05)"
+                                        stroke-width="1" />
+                                </svg>
+                                <span class="monogram-initials">PP</span>
+                            </div>
+                            <div class="portrait-overlay"></div>
+                            <span class="team-role-badge">NLP &amp; Qualitative Simulation</span>
+                        </div>
+                        <div class="team-info">
+                            <h3 class="team-name">Prateeksha Pradhan</h3>
+                            <div class="team-title">Qualitative AI &amp; Semantic Intelligence Lead</div>
+                            <div class="team-credentials">Multi-Agent Synthetic Focus Groups • Semantic Product Parsing
+                            </div>
+                            <p class="team-bio">
+                                Engineered AARU's multi-agent Synthetic Focus Group simulator and Qualitative Reasoning
+                                pipeline, transforming raw persona objections into structured sentiment verbatims.
+                                Architected the semantic feature-mapping engine that aligns free-form product pitches
+                                across all 23 industrial sectors.
+                            </p>
+                            <div class="team-skills">
+                                <span class="skill-tag">Focus Group AI</span>
+                                <span class="skill-tag">Semantic Analyzer</span>
+                                <span class="skill-tag">Feature Mapping</span>
+                                <span class="skill-tag">Qualitative Agents</span>
+                                <span class="skill-tag">Cohort Verbatims</span>
+                            </div>
+                            <div class="team-links">
+                                <a href="#contact"><span>Connect via AARU ↗</span></a>
+                                <a href="http://localhost:8501" data-studio-nav="simulator"
+                                    target="_blank"><span>Simulator Studio ↗</span></a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="team-card">
+                        <div class="team-portrait-wrapper">
+                            <div class="team-portrait-monogram" aria-hidden="true">
+                                <svg class="monogram-rings" viewBox="0 0 320 320" fill="none"
+                                    xmlns="http://www.w3.org/2000/svg">
+                                    <circle cx="160" cy="148" r="112" stroke="rgba(255,255,255,0.08)"
+                                        stroke-width="1" />
+                                    <rect x="86" y="74" width="148" height="148" rx="18" transform="rotate(45 160 148)"
+                                        stroke="rgba(255,255,255,0.12)" stroke-width="1" />
+                                    <circle cx="160" cy="148" r="56" stroke="rgba(255,255,255,0.16)" stroke-width="1"
+                                        stroke-dasharray="3 5" />
+                                    <line x1="20" y1="148" x2="300" y2="148" stroke="rgba(255,255,255,0.05)"
+                                        stroke-width="1" />
+                                    <line x1="160" y1="18" x2="160" y2="278" stroke="rgba(255,255,255,0.05)"
+                                        stroke-width="1" />
+                                </svg>
+                                <span class="monogram-initials">JK</span>
+                            </div>
+                            <div class="portrait-overlay"></div>
+                            <span class="team-role-badge">Taxonomy &amp; Validation Lead</span>
+                        </div>
+                        <div class="team-info">
+                            <h3 class="team-name">Jashanpari Kaur</h3>
+                            <div class="team-title">Universal Taxonomy &amp; Simulator Platform Lead</div>
+                            <div class="team-credentials">23-Sector Matrix Architecture • Calibration &amp; Telemetry QA
+                            </div>
+                            <p class="team-bio">
+                                Built AARU's Universal Product Taxonomy spanning 23 industrial sectors, 100+
+                                sub-sectors,
+                                and 300+ product archetypes alongside automated benchmark validation in the Evaluator
+                                suite. Crafted the interactive Studio telemetry experience and cohort verification
+                                workflows.
+                            </p>
+                            <div class="team-skills">
+                                <span class="skill-tag">Universal Taxonomy</span>
+                                <span class="skill-tag">Model Evaluator</span>
+                                <span class="skill-tag">Benchmark QA</span>
+                                <span class="skill-tag">Studio Telemetry</span>
+                                <span class="skill-tag">Cohort Validation</span>
+                            </div>
+                            <div class="team-links">
+                                <a href="#contact"><span>Connect via AARU ↗</span></a>
+                                <a href="#taxonomy"><span>Explore Taxonomy ↗</span></a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- High-Impact Launch Portal (White Pill CTA + Ghost Link) -->
+        <section class="launch-portal-section">
+            <div class="container">
+                <div class="portal-banner">
+                    <div class="portal-content">
+                        <span class="section-tag">INTERACTIVE TESTING SUITE</span>
+                        <h2 class="portal-title">Ready to Put Your Product Concept to the Ultimate Test?</h2>
+                        <p class="portal-sub">
+                            Test luxury fragrances, consumer electronics, electric vehicles, FMCG, SaaS, or custom
+                            products against 10,000 synthetic Indian consumers with zero hardcoding.
+                        </p>
+                        <div class="portal-actions">
+                            <a href="http://localhost:8501" data-studio-nav="simulator" target="_blank"
+                                class="pill portal-pill">
+                                <span>Get Started</span>
+                            </a>
+                            <a href="#pillars" class="ghost portal-ghost">View Architecture</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Connect With AARU -->
+        <section class="connect-section" id="contact">
+            <div class="container connect-container">
+                <div class="connect-header-block text-center">
+                    <h2 class="connect-main-title">
+                        CONNECT WITH <span class="title-ink-name">AARU</span>
+                    </h2>
+
+                    <div class="connect-diamond-ornament">
+                        <span class="d-line"></span>
+                        <span class="d-diamond">◆</span>
+                        <span class="d-line"></span>
+                    </div>
+
+                    <p class="connect-sub-desc">
+                        Have an enterprise project in mind or want to explore synthetic consumer simulation?<br>
+                        Our founding leadership is always open to high-impact collaborations.
+                    </p>
+                </div>
+
+                <div class="connect-centered-wrapper">
+                    <div class="connect-card-center">
+                        <div class="trans-card-header">
+                            <div class="crest-monogram-hex" id="crestHex">
+                                <svg viewBox="0 0 31.5 48.5" width="22" height="32" fill="none"
+                                    xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                    <path
+                                        d="M21.5 0 L21.5 19.5 L31.5 19.5 L31.5 29 L10 48.5 L10 28.5 L0.5 28.5 L0.5 18.5 Z"
+                                        fill="#a6a6a6" />
+                                    <rect x="0.5" y="18.5" width="9" height="10" fill="#fdfdfd" />
+                                    <rect x="22" y="19.5" width="9.5" height="9.5" fill="#fdfdfd" />
+                                </svg>
+                            </div>
+                            <div class="trans-header-meta">
+                                <h3 class="trans-heading">LET'S CONNECT</h3>
+                            </div>
+                        </div>
+
+                        <form id="secureTransmissionForm" class="secure-trans-form">
+                            <div class="st-field-group">
+                                <label class="st-field-label" for="operativeName">OPERATIVE NAME</label>
+                                <div class="st-input-container">
+                                    <span class="st-icon">
+                                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none"
+                                            stroke="currentColor" stroke-width="2">
+                                            <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+                                            <circle cx="12" cy="7" r="4" />
+                                        </svg>
+                                    </span>
+                                    <input type="text" id="operativeName" required
+                                        placeholder="Enter your designation / full name">
+                                </div>
+                            </div>
+
+                            <div class="st-field-group">
+                                <label class="st-field-label" for="operativeEmail">COMMUNICATION LINK (EMAIL)</label>
+                                <div class="st-input-container">
+                                    <span class="st-icon">
+                                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none"
+                                            stroke="currentColor" stroke-width="2">
+                                            <rect width="20" height="16" x="2" y="4" rx="2" />
+                                            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                                        </svg>
+                                    </span>
+                                    <input type="email" id="operativeEmail" required
+                                        placeholder="Enter secure business email address">
+                                </div>
+                            </div>
+
+                            <div class="st-field-group">
+                                <label class="st-field-label" for="operativePhone">ENCRYPTED COMMS NUMBER
+                                    (OPTIONAL)</label>
+                                <div class="st-input-container">
+                                    <span class="st-icon">
+                                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none"
+                                            stroke="currentColor" stroke-width="2">
+                                            <path
+                                                d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+                                        </svg>
+                                    </span>
+                                    <input type="tel" id="operativePhone" placeholder="Enter contact number">
+                                </div>
+                            </div>
+
+                            <div class="st-field-group">
+                                <label class="st-field-label" for="operativePayload">ENCRYPTED PAYLOAD</label>
+                                <div class="st-input-container st-textarea-container">
+                                    <span class="st-icon st-icon-textarea">
+                                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none"
+                                            stroke="currentColor" stroke-width="2">
+                                            <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+                                        </svg>
+                                    </span>
+                                    <textarea id="operativePayload" rows="4" required
+                                        placeholder="Write your classified message or project inquiry here..."></textarea>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="st-transmit-btn">
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+                                    stroke-width="2.5">
+                                    <line x1="22" y1="2" x2="11" y2="13" />
+                                    <polygon points="22 2 15 22 11 13 2 9 22 2" />
+                                </svg>
+                                <span>Transmit Message</span>
+                            </button>
+
+                            <div id="transmissionStatus" class="form-feedback hidden"></div>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="bottom-reassurance-capsule">
+                    <span class="reassurance-shield-icon">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#fafafa" stroke-width="2">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                            <polyline points="9 12 11 14 15 10" />
+                        </svg>
+                    </span>
+                    <span>Your message will be sent <b class="ink-highlight">securely to the founders</b> and we'll get
+                        back to you as soon as possible.</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Corporate Footer -->
+        <footer class="site-footer">
+            <div class="container footer-container">
+                <div class="footer-top">
+                    <div class="footer-brand">
+                        <a href="#overview" class="footer-brand-mark" aria-label="AARU India Home">
+                            <svg viewBox="0 0 31.5 48.5" width="28" height="43" fill="none"
+                                xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                <path d="M21.5 0 L21.5 19.5 L31.5 19.5 L31.5 29 L10 48.5 L10 28.5 L0.5 28.5 L0.5 18.5 Z"
+                                    fill="#9e9e9e" />
+                                <rect x="0.5" y="18.5" width="9" height="10" fill="#fdfdfd" />
+                                <rect x="22" y="19.5" width="9.5" height="9.5" fill="#fdfdfd" />
+                            </svg>
+                            <span class="footer-brand-name">AARU INDIA</span>
+                        </a>
+                        <p class="footer-desc">
+                            Universal AI Market Intelligence &amp; Cognitive Consumer Simulation. Pioneering in-silicon
+                            market
+                            testing for Indian enterprises and next-generation brands.
+                        </p>
+                    </div>
+
+                    <div class="footer-col">
+                        <h4>Platform</h4>
+                        <a href="http://localhost:8501" data-studio-nav="simulator" target="_blank">Simulator Portal
+                            ↗</a>
+                        <a href="#pillars">6 Strategic Pillars</a>
+                        <a href="#taxonomy">Universal Taxonomy</a>
+                        <a href="http://localhost:8501" data-studio-nav="database" target="_blank">1.47Cr Database</a>
+                    </div>
+
+                    <div class="footer-col">
+                        <h4>Founding Team Direct</h4>
+                        <a href="mailto:raaylucifer1@gmail.com">Ravikant: raaylucifer1@gmail.com</a>
+                        <a href="mailto:kumarikashish627@gmail.com">Kashish: kumarikashish627@gmail.com</a>
+                        <a href="https://www.linkedin.com/in/ravikant-upadhyay-385171370/" target="_blank">Ravikant
+                            Linkedin ↗</a>
+                        <a href="https://www.linkedin.com/in/kashish-kumari-460388373?utm_source=share&utm_campaign=share_via&utm_content=profile&utm_medium=android_app"
+                            target="_blank">Kashish Linkedin ↗</a>
+                    </div>
+
+                    <div class="footer-col">
+                        <h4>Security &amp; Enterprise</h4>
+                        <a href="privacy.html">Privacy Policy</a>
+                        <a href="terms.html">Terms of Use</a>
+                        <a href="http://localhost:8501" data-studio-nav="architecture" target="_blank">Live Health
+                            Check</a>
+                    </div>
+                </div>
+
+                <div class="footer-bottom">
+                    <div>© 2026 AARU INDIA • The Next Layer of Intelligence. All rights reserved.</div>
+                    <div class="footer-legal-links">
+                        <a href="privacy.html" class="footer-privacy-pill">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                            </svg>
+                            <span>Privacy Policy</span>
+                        </a>
+                        <a href="terms.html" class="footer-privacy-pill">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                <polyline points="14 2 14 8 20 8"></polyline>
+                                <line x1="16" y1="13" x2="8" y2="13"></line>
+                                <line x1="16" y1="17" x2="8" y2="17"></line>
+                            </svg>
+                            <span>Terms of Use</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </footer>
+
+    </div>
+
+    <!-- Floating Shared-Element Sector Overlay Portal -->
+    <div class="sector-modal-portal" id="sectorModalPortal" aria-hidden="true">
+        <div class="sector-modal-backdrop" id="sectorModalBackdrop"></div>
+        <div class="sector-floating-card" id="sectorFloatingCard" role="dialog" aria-modal="true"
+            aria-labelledby="sectorFloatingTitle">
+            <div class="sector-floating-header">
+                <div class="sector-floating-heading-group">
+                    <h3 class="sector-floating-title" id="sectorFloatingTitle"></h3>
+                </div>
+                <div class="sector-floating-controls">
+                    <span class="sector-floating-pill" id="sectorFloatingPill"></span>
+                    <button type="button" class="sector-floating-close" id="sectorFloatingClose"
+                        aria-label="Close sector overlay" title="Close (Esc)">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.2" aria-hidden="true">
+                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            <div class="sector-floating-body" id="sectorFloatingBody">
+                <div class="subsector-plates-grid" id="sectorFloatingGrid"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Engine -->
+    <script src="script.js?v=20261206_workflow"></script>
+</body>
+
+</html>

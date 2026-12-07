@@ -1,0 +1,150 @@
+import { NextRequest, NextResponse } from "next/server";
+import { recordFounderAudit, requireFounderWithVault } from "@/lib/founderCrypto";
+import { createServiceRoleClient } from "@/utils/supabase/server";
+
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export async function PATCH(
+  request: NextRequest,
+  { params }: { params: Promise<{ userId: string }> }
+) {
+  const { founder, errorResponse } = await requireFounderWithVault();
+  if (errorResponse || !founder) return errorResponse!;
+
+  const { userId } = await params;
+  if (!UUID_RE.test(userId)) {
+    return NextResponse.json({ error: "Invalid target user UUID." }, { status: 400 });
+  }
+
+  const body = await request.json().catch(() => ({}));
+  const admin = createServiceRoleClient();
+  const appliedChanges: Record<string, unknown> = {};
+
+  // 1. Suspension / System Role moderation on public.profiles
+  const profilePatch: Record<string, unknown> = {};
+  if (typeof body.is_suspended === "boolean") {
+    if (userId === founder.userId && body.is_suspended) {
+      return NextResponse.json(
+        { error: "Cannot suspend your own active founder account." },
+        { status: 400 }
+      );
+    }
+    profilePatch.is_suspended = body.is_suspended;
+    appliedChanges.is_suspended = body.is_suspended;
+  }
+
+  if (
+    typeof body.system_role === "string" &&
+    ["user", "founder_admin"].includes(body.system_role)
+  ) {
+    if (userId === founder.userId && body.system_role !== "founder_admin") {
+      return NextResponse.json(
+        { error: "Cannot demote your own founder clearance from inside /admin." },
+        { status: 400 }
+      );
+    }
+    profilePatch.system_role = body.system_role;
+    appliedChanges.system_role = body.system_role;
+  }
+
+  if (Object.keys(profilePatch).length > 0) {
+    const { error } = await admin.from("profiles").update(profilePatch).eq("id", userId);
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+  }
+
+  // 2. Plan tier update on public.user_subscriptions
+  if (
+    typeof body.plan_tier === "string" &&
+    ["free", "founder_pro", "enterprise"].includes(body.plan_tier)
+  ) {
+    const { error } = await admin
+      .from("user_subscriptions")
+      .upsert(
+        {
+          user_id: userId,
+          plan_tier: body.plan_tier,
+          status: "active",
+        },
+        { onConflict: "user_id" }
+      );
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+    appliedChanges.plan_tier = body.plan_tier;
+  }
+
+  // 3. Direct or incremental credit adjustments on public.usage_credits
+  const hasCreditPatch = [
+    "simulations_remaining",
+    "interviews_remaining",
+    "focus_groups_remaining",
+    "add_simulations",
+    "add_interviews",
+    "add_focus_groups",
+  ].some((k) => typeof body[k] === "number");
+
+  if (hasCreditPatch) {
+    const { data: currentCred } = await admin
+      .from("usage_credits")
+      .select("simulations_remaining, interviews_remaining, focus_groups_remaining")
+      .eq("user_id", userId)
+      .maybeSingle();
+
+    const curSim = currentCred?.simulations_remaining ?? 0;
+    const curChat = currentCred?.interviews_remaining ?? 0;
+    const curFg = currentCred?.focus_groups_remaining ?? 0;
+
+    const nextSim =
+      typeof body.simulations_remaining === "number"
+        ? Math.max(0, Math.floor(body.simulations_remaining))
+        : typeof body.add_simulations === "number"
+        ? Math.max(0, curSim + Math.floor(body.add_simulations))
+        : curSim;
+
+    const nextChat =
+      typeof body.interviews_remaining === "number"
+        ? Math.max(0, Math.floor(body.interviews_remaining))
+        : typeof body.add_interviews === "number"
+        ? Math.max(0, curChat + Math.floor(body.add_interviews))
+        : curChat;
+
+    const nextFg =
+      typeof body.focus_groups_remaining === "number"
+        ? Math.max(0, Math.floor(body.focus_groups_remaining))
+        : typeof body.add_focus_groups === "number"
+        ? Math.max(0, curFg + Math.floor(body.add_focus_groups))
+        : curFg;
+
+    const { error } = await admin.from("usage_credits").upsert(
+      {
+        user_id: userId,
+        simulations_remaining: nextSim,
+        interviews_remaining: nextChat,
+        focus_groups_remaining: nextFg,
+      },
+      { onConflict: "user_id" }
+    );
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+    appliedChanges.credits = {
+      simulations_remaining: nextSim,
+      interviews_remaining: nextChat,
+      focus_groups_remaining: nextFg,
+    };
+  }
+
+  if (Object.keys(appliedChanges).length === 0) {
+    return NextResponse.json({ error: "No valid changes provided." }, { status: 400 });
+  }
+
+  await recordFounderAudit(founder.userId, "admin.user_moderated", {
+    target_user_id: userId,
+    changes: appliedChanges,
+  });
+
+  return NextResponse.json({ ok: true, user_id: userId, applied: appliedChanges });
+}
