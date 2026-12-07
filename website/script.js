@@ -265,8 +265,8 @@ window.addEventListener("load", () => {
  */
 const AARU_ENV = {
     isLocal: ["localhost", "127.0.0.1", ""].includes(window.location.hostname),
-    localStudioUrl: window.location.port === "8000" ? window.location.origin : "http://localhost:8000",
-    prodStudioUrl: "https://aaru-india-studio.vercel.app",
+    localStudioUrl: "https://aaru-studio.vercel.app",
+    prodStudioUrl: "https://aaru-studio.vercel.app",
 };
 
 const HTTP_URL_RE = new RegExp("^https?://", "i");
@@ -282,7 +282,9 @@ function getStudioBaseUrl() {
             return cleanOverride;
         }
         const stored = localStorage.getItem("aaru_studio_url");
-        if (!AARU_ENV.isLocal && stored && HTTP_URL_RE.test(stored)) {
+        if (stored && (stored.includes("localhost") || stored.includes("127.0.0.1"))) {
+            localStorage.removeItem("aaru_studio_url");
+        } else if (!AARU_ENV.isLocal && stored && HTTP_URL_RE.test(stored)) {
             return stored.replace(TRAILING_SLASH_RE, "");
         }
     } catch (_) {
@@ -292,7 +294,7 @@ function getStudioBaseUrl() {
 }
 
 function buildStudioUrl(options = {}) {
-    const base = getStudioBaseUrl();
+    const base = getStudioBaseUrl().replace(TRAILING_SLASH_RE, "");
     const qs = new URLSearchParams();
     if (options.nav) qs.set("nav", options.nav);
     if (options.industry) qs.set("industry", options.industry);
@@ -303,9 +305,7 @@ function buildStudioUrl(options = {}) {
         qs.set("return_url", window.location.origin);
     }
     const queryStr = qs.toString();
-    const isLegacyStreamlit = base.includes(":8501") || base.includes("streamlit.app");
-    const targetPath = isLegacyStreamlit ? "/" : "/studio";
-    return queryStr ? `${base}${targetPath}?${queryStr}` : `${base}${targetPath}`;
+    return queryStr ? `${base}/?${queryStr}` : `${base}/`;
 }
 
 function initStudioWorkflowLinks() {
@@ -1331,9 +1331,9 @@ function initSimulatorLiveHealthCheck() {
     const statusIndicator = document.querySelector(".status-indicator");
     if (!statusIndicator) return;
 
-    const base = getStudioBaseUrl();
+    const base = getStudioBaseUrl().replace(TRAILING_SLASH_RE, "");
     const isLegacyStreamlit = base.includes(":8501") || base.includes("streamlit.app");
-    const healthUrl = `${base}${isLegacyStreamlit ? "/_stcore/health" : "/health"}`;
+    const healthUrl = `${base}${isLegacyStreamlit ? "/_stcore/health" : "/api/health"}`;
     fetch(healthUrl, { method: "GET", mode: "no-cors" })
         .then(() => {
             statusIndicator.classList.add("online");
