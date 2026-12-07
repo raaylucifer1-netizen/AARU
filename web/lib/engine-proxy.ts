@@ -1,0 +1,108 @@
+import { NextResponse } from "next/server";
+import { getFastApiConfig } from "@/lib/server-env";
+import { createClient } from "@/utils/supabase/server";
+
+export type CreditColumn =
+  | "simulations_remaining"
+  | "interviews_remaining"
+  | "focus_groups_remaining";
+
+export interface AuthenticatedContext {
+  supabase: Awaited<ReturnType<typeof createClient>>;
+  userId: string;
+  email: string;
+  accessToken: string;
+  credits: {
+    simulations_remaining: number;
+    interviews_remaining: number;
+    focus_groups_remaining: number;
+  };
+}
+
+export async function authorizeEngineRequest(
+  requiredCreditColumn?: CreditColumn
+): Promise<{ ctx?: AuthenticatedContext; errorResponse?: NextResponse }> {
+  const supabase = await createClient();
+
+  // Verify authenticity via getUser() against Supabase Auth server
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (userError || !user) {
+    return {
+      errorResponse: NextResponse.json(
+        { error: "Authentication required. Please sign in again." },
+        { status: 401 }
+      ),
+    };
+  }
+
+  // Forward verified access_token to FastAPI engine
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("is_suspended")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (profile?.is_suspended) {
+    return {
+      errorResponse: NextResponse.json(
+        { error: "Account is suspended. Contact support@aaruindia.com." },
+        { status: 403 }
+      ),
+    };
+  }
+
+  const { data: creditRow } = await supabase
+    .from("usage_credits")
+    .select("simulations_remaining, interviews_remaining, focus_groups_remaining")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  const credits = {
+    simulations_remaining: creditRow?.simulations_remaining ?? 2,
+    interviews_remaining: creditRow?.interviews_remaining ?? 10,
+    focus_groups_remaining: creditRow?.focus_groups_remaining ?? 1,
+  };
+
+  if (requiredCreditColumn && credits[requiredCreditColumn] <= 0) {
+    return {
+      errorResponse: NextResponse.json(
+        {
+          error: `Insufficient ${requiredCreditColumn.replace("_remaining", "").replace("_", " ")} credits remaining. Please upgrade your plan.`,
+        },
+        { status: 402 }
+      ),
+    };
+  }
+
+  return {
+    ctx: {
+      supabase,
+      userId: user.id,
+      email: user.email || "",
+      accessToken: session?.access_token || "",
+      credits,
+    },
+  };
+}
+
+export function buildFastApiHeaders(accessToken: string): Record<string, string> {
+  const { internalSecret } = getFastApiConfig();
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+  if (accessToken) {
+    headers["Authorization"] = `Bearer ${accessToken}`;
+  }
+  if (internalSecret) {
+    headers["X-Internal-Secret"] = internalSecret;
+  }
+  return headers;
+}
