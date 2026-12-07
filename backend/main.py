@@ -88,3 +88,7 @@ app.include_router(engine_router)
 _WEBSITE_DIR = ROOT_DIR / "website"
 if _WEBSITE_DIR.is_dir():
     app.mount("/", StaticFiles(directory=str(_WEBSITE_DIR), html=True), name="corporate_site")
+else:
+    @app.get("/", tags=["System"])
+    async def root_status():
+        return {"service": "AARU India AI Engine", "status": "ok", "health": "/health"}
