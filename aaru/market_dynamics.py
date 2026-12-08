@@ -174,9 +174,18 @@ class MarketDynamicsEngine:
         base_price = max(float(product.get("price_inr", 2999)), 1.0)
         
         if custom_price_points:
-            tested_prices = sorted(list(set(max(round(float(x), 2), 1.0) for x in custom_price_points)))
+            tested_set = {max(round(float(x), 2), 1.0) for x in custom_price_points}
+            tested_set.add(round(base_price, 2))
+            bench_med = product.get("live_market_median")
+            if isinstance(bench_med, (int, float)) and 0.4 * base_price <= float(bench_med) <= 1.8 * base_price:
+                tested_set.add(max(round(float(bench_med), 2), 1.0))
+            tested_prices = sorted(tested_set)
+            if len(tested_prices) > 7:
+                idxs = np.linspace(0, len(tested_prices) - 1, 7, dtype=int)
+                picked = {tested_prices[i] for i in idxs} | {round(base_price, 2)}
+                tested_prices = sorted(picked)[:7]
         else:
-            multipliers = [0.50, 0.70, 0.85, 1.00, 1.15, 1.30, 1.50, 1.80]
+            multipliers = [0.55, 0.72, 0.88, 1.00, 1.15, 1.35, 1.60]
             tested_prices = sorted(list(set(max(round(base_price * m), 1.0) for m in multipliers)))
         
         curve = []
@@ -219,26 +228,39 @@ class MarketDynamicsEngine:
                 "revenue_index": round(rev_index, 1)
             })
             
-        # Price Elasticity near base price
-        elasticity = -1.2
-        for i in range(1, len(curve)):
-            if curve[i]["price_inr"] >= base_price:
-                p0 = curve[i-1]["price_inr"]
-                p1 = curve[i]["price_inr"]
-                q0 = max(curve[i-1]["purchase_intent_pct"], 0.1)
-                q1 = max(curve[i]["purchase_intent_pct"], 0.1)
-                dp = (p1 - p0) / p0
-                dq = (q1 - q0) / q0
-                if dp > 1e-6:
-                    raw_el = dq / dp
-                    if np.isfinite(raw_el):
-                        elasticity = round(float(np.clip(raw_el, -10.0, 5.0)), 2)
-                break
+        # Arc Price Elasticity spanning the neighborhood around base_price
+        elasticity = -0.95
+        if len(curve) >= 2:
+            closest_idx = min(range(len(curve)), key=lambda i: abs(curve[i]["price_inr"] - base_price))
+            lo_idx = max(0, closest_idx - 1)
+            hi_idx = min(len(curve) - 1, closest_idx + 1)
+            if hi_idx == lo_idx and len(curve) >= 2:
+                lo_idx, hi_idx = 0, len(curve) - 1
+            p0 = curve[lo_idx]["price_inr"]
+            p1 = curve[hi_idx]["price_inr"]
+            q0 = max(curve[lo_idx]["purchase_intent_pct"], 0.1)
+            q1 = max(curve[hi_idx]["purchase_intent_pct"], 0.1)
+            p_mid = (p0 + p1) / 2.0
+            q_mid = (q0 + q1) / 2.0
+            dp = (p1 - p0) / max(p_mid, 1.0)
+            dq = (q1 - q0) / max(q_mid, 0.1)
+            if dp > 1e-6:
+                raw_el = dq / dp
+                if np.isfinite(raw_el):
+                    elasticity = round(float(np.clip(raw_el, -10.0, 5.0)), 2)
+
+        abs_el = abs(elasticity)
+        if abs_el >= 1.0:
+            el_verdict = "Elastic (Volume sensitive to price increases)"
+        elif abs_el >= 0.45:
+            el_verdict = "Moderately Elastic (Balanced margin vs volume tradeoff)"
+        else:
+            el_verdict = "Inelastic (Brand commands pricing power)"
                 
         return {
             "optimal_revenue_launch_price_inr": optimal_rev_price,
             "optimal_volume_penetration_price_inr": optimal_vol_price,
             "local_price_elasticity_ep": elasticity,
-            "elasticity_verdict": "Elastic (Volume sensitive to price increases)" if abs(elasticity) > 1.0 else "Inelastic (Brand commands pricing power)",
+            "elasticity_verdict": el_verdict,
             "revenue_frontier_curve": curve
         }

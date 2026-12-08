@@ -769,31 +769,110 @@ export default function StudioWorkspace({
           </div>
         )}
 
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <div className="rounded-2xl border border-white/10 bg-[#0b0b0d] p-4">
-            <div className="text-[11px] uppercase tracking-wider text-[#8e8e98]">Blended Intent</div>
-            <div className="mt-1 text-2xl font-bold text-white">{intent}%</div>
-            <div className="mt-1 text-[11px] text-[#7c7c86]">
-              Cash {String(macro.cash_purchase_intent_pct ?? "—")}% / EMI {String(macro.financed_purchase_intent_pct ?? "—")}%
-            </div>
-          </div>
-          <div className="rounded-2xl border border-white/10 bg-[#0b0b0d] p-4">
-            <div className="text-[11px] uppercase tracking-wider text-[#8e8e98]">Mean Rating</div>
-            <div className="mt-1 text-2xl font-bold text-white">{rating} / 5</div>
-            <div className="mt-1 text-[11px] text-[#7c7c86]">Stage-1 Regressor</div>
-          </div>
-          <div className="rounded-2xl border border-white/10 bg-[#0b0b0d] p-4">
-            <div className="text-[11px] uppercase tracking-wider text-[#8e8e98]">Net Promoter Score</div>
-            <div className="mt-1 text-2xl font-bold text-emerald-300">{npsScore}</div>
-            <div className="mt-1 text-[11px] text-[#7c7c86]">
-              Promoters {String(nps.promoters_pct ?? "—")}%
-            </div>
-          </div>
-          <div className="rounded-2xl border border-white/10 bg-[#0b0b0d] p-4">
-            <div className="text-[11px] uppercase tracking-wider text-[#8e8e98]">Two-Tower Affinity</div>
-            <div className="mt-1 text-2xl font-bold text-white">{affinity}</div>
-            <div className="mt-1 text-[11px] text-[#7c7c86]">PyTorch Cosine Match</div>
-          </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {(() => {
+            const cashNum = Number(macro.cash_purchase_intent_pct ?? NaN);
+            const emiNum = Number(macro.financed_purchase_intent_pct ?? NaN);
+            const hasEmiSplit =
+              Number.isFinite(cashNum) && Number.isFinite(emiNum) && Math.abs(emiNum - cashNum) >= 0.1;
+            const intentNum = Number(intent);
+            const intentTone =
+              Number.isFinite(intentNum) && intentNum >= 55
+                ? "text-emerald-300"
+                : Number.isFinite(intentNum) && intentNum >= 35
+                ? "text-white"
+                : "text-amber-300";
+
+            const ratingNum = Number(rating);
+            const ratingTone =
+              Number.isFinite(ratingNum) && ratingNum >= 3.8
+                ? "text-emerald-300"
+                : Number.isFinite(ratingNum) && ratingNum >= 3.0
+                ? "text-white"
+                : "text-amber-300";
+
+            const npsNum = Number(npsScore);
+            const npsDisplay = Number.isFinite(npsNum)
+              ? `${npsNum > 0 ? "+" : ""}${npsNum.toFixed(1)}`
+              : npsScore;
+            const npsTone =
+              Number.isFinite(npsNum) && npsNum >= 20
+                ? "text-emerald-300"
+                : Number.isFinite(npsNum) && npsNum >= 0
+                ? "text-white"
+                : "text-amber-300";
+
+            const affNum = Number(affinity);
+            const affDisplay = Number.isFinite(affNum)
+              ? `${affNum > 0 ? "+" : ""}${affNum.toFixed(3)}`
+              : affinity;
+            const affTone =
+              Number.isFinite(affNum) && affNum >= 0.2
+                ? "text-emerald-300"
+                : Number.isFinite(affNum) && affNum >= 0
+                ? "text-white"
+                : "text-amber-300";
+            const affLabel =
+              !Number.isFinite(affNum)
+                ? "PyTorch Cosine Match"
+                : affNum >= 0.25
+                ? "Strong Vector Fit · Cosine"
+                : affNum >= 0.0
+                ? "Moderate Fit · Cosine"
+                : "Friction Signal · Cosine";
+
+            return (
+              <>
+                <div className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#0b0b0d] p-4">
+                  <div className="text-[11px] font-medium uppercase tracking-wider text-[#8e8e98]">
+                    Blended Intent
+                  </div>
+                  <div className={`mt-2 font-mono text-2xl font-bold tabular-nums ${intentTone}`}>
+                    {intent}%
+                  </div>
+                  <div className="mt-1.5 text-[11px] text-[#7c7c86]">
+                    {hasEmiSplit
+                      ? `Cash ${cashNum.toFixed(1)}% · EMI ${emiNum.toFixed(1)}%`
+                      : "Cash / UPI Direct Checkout"}
+                  </div>
+                </div>
+
+                <div className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#0b0b0d] p-4">
+                  <div className="text-[11px] font-medium uppercase tracking-wider text-[#8e8e98]">
+                    Mean Rating
+                  </div>
+                  <div className="mt-2 flex items-baseline gap-1 font-mono tabular-nums">
+                    <span className={`text-2xl font-bold ${ratingTone}`}>{rating}</span>
+                    <span className="text-sm font-medium text-[#7c7c86]">/ 5.0</span>
+                  </div>
+                  <div className="mt-1.5 text-[11px] text-[#7c7c86]">Stage-1 Neural Regressor</div>
+                </div>
+
+                <div className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#0b0b0d] p-4">
+                  <div className="text-[11px] font-medium uppercase tracking-wider text-[#8e8e98]">
+                    Net Promoter Score
+                  </div>
+                  <div className={`mt-2 font-mono text-2xl font-bold tabular-nums ${npsTone}`}>
+                    {npsDisplay}
+                  </div>
+                  <div className="mt-1.5 text-[11px] text-[#7c7c86]">
+                    Promoters {String(nps.promoters_pct ?? "—")}% &bull; Detractors{" "}
+                    {String(nps.detractors_pct ?? "0")}%
+                  </div>
+                </div>
+
+                <div className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#0b0b0d] p-4">
+                  <div className="text-[11px] font-medium uppercase tracking-wider text-[#8e8e98]">
+                    Two-Tower Affinity
+                  </div>
+                  <div className={`mt-2 font-mono text-2xl font-bold tabular-nums ${affTone}`}>
+                    {affDisplay}
+                  </div>
+                  <div className="mt-1.5 text-[11px] text-[#7c7c86]">{affLabel}</div>
+                </div>
+              </>
+            );
+          })()}
         </div>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -874,17 +953,52 @@ export default function StudioWorkspace({
               <p className="mb-3 text-xs text-[#b5b5be]">{String(priceCurve.margin_vs_volume_tradeoff)}</p>
             )}
             {curvePoints.length > 0 && (
-              <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-5">
-                {curvePoints.slice(0, 5).map((pt, idx) => (
-                  <div key={idx} className="rounded-xl border border-white/10 bg-[#121216] p-2.5">
-                    <div className="font-mono text-[11px] font-semibold text-white">
-                      ₹{Number(pt.price_inr ?? pt.price ?? 0).toLocaleString("en-IN")}
+              <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4 lg:grid-cols-7">
+                {curvePoints.slice(0, 7).map((pt, idx) => {
+                  const ptPrice = Number(pt.price_inr ?? pt.price ?? 0);
+                  const ptIntent =
+                    pt.purchase_intent_pct ?? pt.demand_intent_pct ?? pt.adoption_pct ?? pt.intent_pct;
+                  const ptRev = pt.revenue_index;
+                  const isOptimal = Math.abs(ptPrice - Number(priceCurve.optimal_price_inr ?? -1)) < 0.5;
+                  const isCurrent = Math.abs(ptPrice - Number(priceCurve.current_price_inr ?? -1)) < 0.5;
+
+                  return (
+                    <div
+                      key={idx}
+                      className={`rounded-xl border p-2.5 ${
+                        isOptimal
+                          ? "border-emerald-400/45 bg-emerald-500/10"
+                          : isCurrent
+                          ? "border-white/30 bg-[#17171d]"
+                          : "border-white/10 bg-[#121216]"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="font-mono text-[11px] font-semibold text-white">
+                          ₹{ptPrice.toLocaleString("en-IN")}
+                        </span>
+                        {isOptimal && (
+                          <span className="rounded bg-emerald-500/20 px-1 py-0.5 text-[9px] font-semibold text-emerald-300">
+                            OPT
+                          </span>
+                        )}
+                        {!isOptimal && isCurrent && (
+                          <span className="rounded bg-white/10 px-1 py-0.5 text-[9px] font-medium text-[#d7d7de]">
+                            NOW
+                          </span>
+                        )}
+                      </div>
+                      <div className="mt-1 font-mono text-[11px] font-semibold text-emerald-300">
+                        {ptIntent !== undefined ? `${Number(ptIntent).toFixed(1)}% intent` : "—% intent"}
+                      </div>
+                      {ptRev !== undefined && (
+                        <div className="mt-0.5 font-mono text-[10px] text-[#7c7c86]">
+                          Rev ₹{Number(ptRev).toLocaleString("en-IN")}
+                        </div>
+                      )}
                     </div>
-                    <div className="mt-1 text-[11px] text-emerald-300">
-                      {String(pt.demand_intent_pct ?? pt.adoption_pct ?? pt.intent_pct ?? "—")}% intent
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>

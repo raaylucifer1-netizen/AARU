@@ -9,8 +9,14 @@ CATEGORY_BENCHMARKS = {
     "Packaged Snack": {"name": "Haldiram's / Lay's", "price": 20.0, "market_share": "45%"},
     "Instant Noodles": {"name": "Maggi 2-Minute Masala", "price": 14.0, "market_share": "60%"},
     "Energy Drink": {"name": "Red Bull / Sting", "price": 60.0, "market_share": "50%"},
+    "Functional RTD Beverages": {"name": "Paper Boat / Raw Pressery / Sting", "price": 75.0, "market_share": "40%"},
+    "Beverage & FMCG": {"name": "Paper Boat / Dabur Real / Sting", "price": 65.0, "market_share": "42%"},
+    "Food, Beverage & FMCG": {"name": "Dabur / ITC / Britannia Standard", "price": 80.0, "market_share": "40%"},
+    "Wellness & Supplements": {"name": "Patanjali / Baidyanath / Kapiva", "price": 299.0, "market_share": "35%"},
+    "Health & Wellness": {"name": "Kapiva / Himalaya / Patanjali", "price": 279.0, "market_share": "35%"},
     "Ayurvedic Supplement": {"name": "Dabur Chyawanprash", "price": 240.0, "market_share": "40%"},
     "Personal Care & Skincare": {"name": "Nivea / Pond's", "price": 180.0, "market_share": "35%"},
+    "Beauty, Personal Care & Cosmetics": {"name": "Minimalist / Garnier / Mamaearth", "price": 349.0, "market_share": "35%"},
     "Apparel & Fashion": {"name": "Zudio / Max Casuals", "price": 799.0, "market_share": "30%"},
     "Jeans": {"name": "Roadster / Flying Machine", "price": 1299.0, "market_share": "25%"},
     "Backpack": {"name": "Wildcraft / Safari", "price": 1199.0, "market_share": "35%"},
@@ -263,13 +269,22 @@ class ConsumerEconomicsEngine:
                 matched = CATEGORY_BENCHMARKS["Oud & Attar"]
             else:
                 matched = CATEGORY_BENCHMARKS["Perfume & Fragrance"]
+        elif any(w in search_blob for w in ["cola", "soda", "soft drink", "energy drink", "sting", "red bull", "pepsi", "coca"]):
+            matched = {"name": "Coca-Cola / Pepsi / Sting (RTD)", "price": 45.0, "market_share": "55%"}
+        elif any(w in search_blob for w in ["beverage", "drink", "juice", "tea", "coffee", "brew"]):
+            matched = CATEGORY_BENCHMARKS["Functional RTD Beverages"]
+        elif any(w in search_blob for w in ["herbal", "ayurved", "supplement", "vitamin", "wellness", "immunity"]):
+            matched = CATEGORY_BENCHMARKS["Wellness & Supplements"]
+        elif any(w in search_blob for w in ["serum", "sunscreen", "skincare", "cosmetic", "facewash", "cream"]):
+            matched = CATEGORY_BENCHMARKS["Beauty, Personal Care & Cosmetics"]
         else:
             for cat_key, b_info in CATEGORY_BENCHMARKS.items():
                 if cat_key.lower() in category.lower() or category.lower() in cat_key.lower():
                     matched = b_info
                     break
         if not matched:
-            b_price = round(float(price * 0.92), 2)
+            c_idx = ConsumerEconomicsEngine.get_consumable_index(category, product_name)
+            b_price = round(95.0 if c_idx >= 0.7 else (899.0 if c_idx >= 0.4 else 4999.0), 2)
             b_name = f"Leading {category} Incumbent"
             delta_pct = ((price - b_price) / b_price) * 100.0
             return {
@@ -279,7 +294,7 @@ class ConsumerEconomicsEngine:
                 "price_delta_pct": round(delta_pct, 1),
                 "is_premium_to_benchmark": delta_pct > 15.0,
                 "is_discount_to_benchmark": delta_pct < -15.0,
-                "source": "Dynamic Parametric Substitute Estimator"
+                "source": "Dynamic Category Substitute Estimator"
             }
             
         b_price = matched["price"]

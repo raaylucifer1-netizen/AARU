@@ -129,7 +129,11 @@ def _build_training_tensors(personas_df: pd.DataFrame, num_pairs: int, seed: int
 
     p_names = [p["name"] for p in prods]
     p_cats = [p["category"] for p in prods]
-    p_prices = np.array([float(p["price"]) for p in prods], dtype=np.float32)
+    base_prices = np.array([float(p["price"]) for p in prods], dtype=np.float32)
+    # Sweep across multi-price elasticity grid so Two-Tower learns true demand decay curves (dQ/dP)
+    mult_grid = np.array([0.45, 0.65, 0.80, 0.92, 1.00, 1.15, 1.35, 1.65, 2.05, 2.50], dtype=np.float32)
+    price_mults = rng.choice(mult_grid, size=num_pairs)
+    p_prices = np.maximum(np.round(base_prices * price_mults, 1), 5.0).astype(np.float32)
     p_texts = [
         f"{p['name']} {p['category']} {p['desc']} " + " ".join(f"{k}:{v}" for k, v in p["specs"].items())
         for p in prods
@@ -155,6 +159,7 @@ def _build_training_tensors(personas_df: pd.DataFrame, num_pairs: int, seed: int
 
     for i in range(num_pairs):
         pr = float(p_prices[i])
+        base_pr = float(base_prices[i])
         cat = p_cats[i]
         nm = p_names[i]
         credit_scores[i] = ConsumerEconomicsEngine.get_credit_eligibility(occs[i], float(incomes[i]), int(ages[i]))
@@ -171,49 +176,132 @@ def _build_training_tensors(personas_df: pd.DataFrame, num_pairs: int, seed: int
                 monthly_emis[i] = pr / 6.0
         else:
             monthly_emis[i] = pr
-        b = ConsumerEconomicsEngine.get_benchmark(cat, pr, product_name=nm)
-        bench_deltas[i] = float(np.clip(b["price_delta_pct"] / 100.0, -1.0, 3.0))
+        b = ConsumerEconomicsEngine.get_benchmark(cat, pr, product_name=nm, live_market_median=base_pr)
+        bench_deltas[i] = float(np.clip(b["price_delta_pct"] / 100.0, -0.85, 3.0))
 
     emi_strains = np.clip(monthly_emis / disposable_cash, 0.0, 100.0)
 
-    feasibility_cash = 1.0 / (1.0 + np.power(cash_strains / 0.80, 1.4))
-    feasibility_cash[p_prices <= 50.0] = np.maximum(feasibility_cash[p_prices <= 50.0], 0.94)
-    feasibility_emi = (1.0 / (1.0 + np.power(emi_strains / 0.70, 1.2))) * (0.20 + 0.80 * credit_scores)
+    feasibility_cash = 1.0 / (1.0 + np.power(cash_strains / 0.65, 1.45))
+    feasibility_emi = (1.0 / (1.0 + np.power(emi_strains / 0.65, 1.25))) * (0.20 + 0.80 * credit_scores)
     feasibility_emi = np.where(is_consumable > 0.5, feasibility_cash, np.maximum(feasibility_cash, feasibility_emi))
 
     p_sens = np.nan_to_num(df["price_sensitivity"].values.astype(np.float32), nan=50.0) / 100.0
     p_prem = np.nan_to_num(df["premium_preference"].values.astype(np.float32), nan=50.0) / 100.0
+    p_disc = np.nan_to_num(df["discount_preference"].values.astype(np.float32), nan=50.0) / 100.0
     p_opt = np.nan_to_num(df["optimism"].values.astype(np.float32), nan=50.0) / 100.0
     p_curiosity = np.nan_to_num(df["curiosity"].values.astype(np.float32), nan=50.0) / 100.0
+    p_health = np.nan_to_num(df["health_consciousness"].values.astype(np.float32), nan=50.0) / 100.0
+    p_imp = np.nan_to_num(df["impulse_buying"].values.astype(np.float32), nan=50.0) / 100.0
+
     tech_s = df["technology_adoption"].fillna("").astype(str)
     p_tech = np.where(
         tech_s.str.contains("Early Adopter", regex=False).values,
         1.0,
         np.where(tech_s.str.contains("Early Majority", regex=False).values, 0.6, 0.25),
+    ).astype(np.float32)
+
+    metro_set = {"mumbai", "delhi", "new delhi", "bengaluru", "bangalore", "hyderabad", "chennai", "kolkata"}
+    tier1_set = {"pune", "ahmedabad", "gurugram", "noida", "jaipur", "chandigarh", "surat", "kochi"}
+    city_lower = df["city"].fillna("").astype(str).str.strip().str.lower()
+    urban_idx = np.where(city_lower.isin(metro_set), 1.0, np.where(city_lower.isin(tier1_set), 0.72, 0.35)).astype(np.float32)
+
+    inc_norm = np.clip((np.log1p(incomes) - 12.2) / 2.2, 0.0, 1.0).astype(np.float32)
+    young_mask = (ages <= 34).astype(np.float32)
+    senior_mask = (ages >= 45).astype(np.float32)
+    health_cat = np.array([1.0 if any(k in (c + " " + nm).lower() for k in ("wellness", "health", "protein", "ayurved", "sunscreen", "serum", "brew", "organic", "herbal")) else 0.0 for c, nm in zip(p_cats, p_names)], dtype=np.float32)
+    tech_cat = np.array([1.0 if any(k in (c + " " + nm).lower() for k in ("electron", "smart", "laptop", "saas", "fintech", "electric", "edtech", "purifier")) else 0.0 for c, nm in zip(p_cats, p_names)], dtype=np.float32)
+
+    # True benchmark elasticity & segment differentiation:
+    # - Income helps high-ticket products and premium tiers, NOT low-ticket daily staples (Rs.10-150).
+    # - Youth (18-34) drives impulse FMCG/beverages/tech adoption; Mature (45+) drives health/ayurvedic/home.
+    pos_markup = np.maximum(bench_deltas, 0.0)
+    neg_discount = np.maximum(-bench_deltas, 0.0)
+    low_ticket_factor = np.clip((p_prices - 80.0) / 420.0, 0.0, 1.0).astype(np.float32)
+
+    # Effective financial burden uses EMI burden when eligible (high-ticket durables)
+    effective_strain = np.where(has_emi_arr > 0.5, np.minimum(cash_strains, emi_strains * 1.15 + 0.18), cash_strains)
+
+    price_resistance = np.clip(
+        0.28
+        + 0.52 * p_sens
+        + 0.28 * (1.0 - inc_norm) * np.maximum(low_ticket_factor, 0.25)
+        + 0.18 * (1.0 - urban_idx)
+        - 0.26 * p_prem,
+        0.18,
+        1.30,
+    )
+    # Cap penalty on extreme markups smoothly so high-affluence segments still retain realistic niche demand
+    value_multiplier = (
+        np.exp(-0.78 * np.power(pos_markup, 1.10) * price_resistance)
+        * (1.0 + 0.22 * np.tanh(neg_discount * (0.7 + 0.7 * p_disc)))
     )
 
     prod_high = (p_prices >= 40000.0).astype(np.float32)
     prod_impulse = (p_prices <= 180.0).astype(np.float32)
-    affinity = (
-        0.22 * (p_tech - 0.5) * (1.0 - is_consumable)
-        + 0.24 * (p_prem - 0.5) * (p_prices >= 1500.0).astype(np.float32)
-        - 0.28 * (p_sens - 0.5) * prod_high
-        + 0.20 * prod_impulse
-        + 0.15 * (p_curiosity - 0.5)
-        - np.maximum(bench_deltas, 0.0) * (p_sens - 0.3) * 0.22
+    age_youth = np.clip((36.0 - ages.astype(np.float32)) / 18.0, -0.5, 1.0)
+    age_mature = np.clip((ages.astype(np.float32) - 34.0) / 22.0, -0.5, 1.0)
+
+    cat_fit = (
+        0.22 * (p_tech - 0.5) * tech_cat
+        + 0.22 * (p_health - 0.5) * health_cat
+        + 0.14 * age_youth * np.maximum(prod_impulse, tech_cat * (1.0 - health_cat))
+        + 0.14 * age_mature * health_cat
+        + 0.16 * (urban_idx - 0.6) * np.clip(pos_markup + prod_high * 0.4, 0.0, 1.0)
+        + 0.18 * (p_prem - 0.5) * (p_prices >= 400.0).astype(np.float32)
+        + 0.16 * (p_imp - 0.5) * prod_impulse
+        - 0.18 * (p_sens - 0.5) * prod_high
+        + 0.12 * (p_curiosity - 0.5)
     ).astype(np.float32)
 
-    noise = rng.normal(0.0, 0.03, size=num_pairs).astype(np.float32)
-    target_cash = np.clip((feasibility_cash * (0.62 + affinity + (p_opt - 0.5) * 0.14) * gatekeeper_frictions + noise) * 100.0, 1.0, 98.0)
-    target_emi = np.clip((feasibility_emi * (0.67 + affinity + (p_opt - 0.5) * 0.14) * gatekeeper_frictions + noise) * 100.0, target_cash, 98.0)
-    target_rating = np.clip(3.65 + affinity * 1.1 - np.minimum(cash_strains, 2.0) * 0.28 + (p_opt - 0.5) * 0.25 + rng.normal(0.0, 0.1, size=num_pairs), 1.0, 5.0).astype(np.float32)
+    noise = rng.normal(0.0, 0.015, size=num_pairs).astype(np.float32)
+    # Softly dampen youth gatekeeper over-penalization on pocket-money items under Rs.200
+    eff_gatekeeper = np.where(p_prices <= 250.0, 0.85 + 0.15 * gatekeeper_frictions, gatekeeper_frictions)
+    base_desire = np.clip(
+        0.58 + cat_fit + 0.12 * (inc_norm - 0.4) * low_ticket_factor + (p_opt - 0.5) * 0.12,
+        0.15,
+        0.94,
+    )
+    target_cash = np.clip((feasibility_cash * value_multiplier * base_desire * eff_gatekeeper + noise) * 100.0, 2.0, 96.0)
+    target_emi = np.clip(
+        (feasibility_emi * value_multiplier * np.clip(base_desire + 0.05, 0.18, 0.95) * eff_gatekeeper + noise) * 100.0,
+        target_cash,
+        96.0,
+    )
+    target_rating = np.clip(
+        3.20
+        + 1.35 * (np.where(has_emi_arr > 0.5, 0.35 * target_cash + 0.65 * target_emi, target_cash) / 100.0 - 0.42)
+        + 0.30 * cat_fit
+        - 0.22 * pos_markup * price_resistance
+        + (p_opt - 0.5) * 0.18
+        + rng.normal(0.0, 0.06, size=num_pairs),
+        1.2,
+        4.95,
+    ).astype(np.float32)
 
+    # Smooth individual perception threshold so cohorts span Great Value / Fair / Too Expensive realistically
+    perc_noise = rng.normal(0.0, 0.075, size=num_pairs).astype(np.float32)
+    perceived_cost = (
+        0.38 * np.minimum(effective_strain, 1.5)
+        + 0.45 * pos_markup * price_resistance
+        - 0.34 * neg_discount
+        + 0.18 * (p_sens - 0.5)
+        - 0.14 * (p_prem - 0.5)
+        + perc_noise
+    )
     target_perc = np.ones(num_pairs, dtype=np.int64)
-    target_perc[(cash_strains > 0.8) & (emi_strains > 0.45)] = 2
-    target_perc[(cash_strains < 0.06) | ((cash_strains < 0.25) & (bench_deltas < 0.0))] = 0
+    target_perc[(effective_strain > 0.85) | (perceived_cost > 0.26)] = 2
+    target_perc[(perceived_cost < -0.01) & (effective_strain < 0.22)] = 0
 
-    target_nps = np.clip(target_rating * 2.0 - np.minimum(cash_strains, 2.0) * 0.6 + affinity * 1.4, 0.0, 10.0).astype(np.float32)
-    target_ret = np.clip(target_cash * 0.85 + (p_prem - 0.5) * 10.0, 1.0, 95.0).astype(np.float32)
+    target_nps = np.clip(
+        target_rating * 1.95
+        + (np.where(has_emi_arr > 0.5, 0.35 * target_cash + 0.65 * target_emi, target_cash) / 100.0 - 0.45) * 2.0
+        - 0.6 * (target_perc == 2).astype(np.float32),
+        0.0,
+        10.0,
+    ).astype(np.float32)
+    target_ret = np.clip(target_cash * 0.84 + (p_prem - 0.5) * 10.0 + (health_cat * (p_health - 0.4) * 8.0), 1.0, 95.0).astype(np.float32)
+    blended_tgt = np.where(has_emi_arr > 0.5, 0.35 * target_cash + 0.65 * target_emi, target_cash)
+    target_aff = np.clip((blended_tgt - 42.0) / 48.0, -0.85, 0.90).astype(np.float32)
 
     # Vocabularies with <UNK> explicitly reserved at index 0
     cities = ["<UNK>"] + sorted(df["city"].dropna().unique().tolist())
@@ -298,7 +386,7 @@ def _build_training_tensors(personas_df: pd.DataFrame, num_pairs: int, seed: int
         "educations": educations,
         "categories": categories,
     }
-    return u_cat, u_num, p_cat, p_bow, p_num, strains, target_cash, target_emi, target_rating, target_perc, target_nps, target_ret, vocab_meta
+    return u_cat, u_num, p_cat, p_bow, p_num, strains, target_cash, target_emi, target_rating, target_perc, target_nps, target_ret, target_aff, vocab_meta
 
 
 def retrain_model(
@@ -326,6 +414,7 @@ def retrain_model(
         t_perc,
         t_nps,
         t_ret,
+        t_aff,
         vocab_meta,
     ) = _build_training_tensors(personas_df, num_pairs=num_pairs)
 
@@ -348,6 +437,7 @@ def retrain_model(
             torch.tensor(t_perc[indices], dtype=torch.long),
             torch.tensor(t_nps[indices], dtype=torch.float32),
             torch.tensor(t_ret[indices], dtype=torch.float32),
+            torch.tensor(t_aff[indices], dtype=torch.float32),
         )
         return DataLoader(ds, batch_size=batch_size, shuffle=shuffle)
 
@@ -381,16 +471,17 @@ def retrain_model(
         tr_loss_acc = 0.0
         tr_batches = 0
         for batch in train_loader:
-            uc, un, pc, pb, pn, st, y_c, y_e, y_r, y_p, y_n, y_rt = [b.to(device) for b in batch]
+            uc, un, pc, pb, pn, st, y_c, y_e, y_r, y_p, y_n, y_rt, y_af = [b.to(device) for b in batch]
             optimizer.zero_grad(set_to_none=True)
             preds = model(uc, un, pc, pb, pn, st)
             loss = (
                 mse(preds["cash_purchase_intent"] / 100.0, y_c / 100.0)
                 + mse(preds["financed_purchase_intent"] / 100.0, y_e / 100.0)
                 + mse(preds["predicted_rating"] / 5.0, y_r / 5.0)
-                + 0.35 * ce(preds["perception_logits"], y_p)
+                + 0.45 * ce(preds["perception_logits"], y_p)
                 + 0.4 * mse(preds["nps"] / 10.0, y_n / 10.0)
                 + 0.4 * mse(preds["retention_affinity"] / 100.0, y_rt / 100.0)
+                + 0.55 * mse(preds["affinity_score"], y_af)
             )
             if not torch.isfinite(loss):
                 continue
@@ -411,15 +502,16 @@ def retrain_model(
 
         with torch.no_grad():
             for batch in val_loader:
-                uc, un, pc, pb, pn, st, y_c, y_e, y_r, y_p, y_n, y_rt = [b.to(device) for b in batch]
+                uc, un, pc, pb, pn, st, y_c, y_e, y_r, y_p, y_n, y_rt, y_af = [b.to(device) for b in batch]
                 preds = model(uc, un, pc, pb, pn, st)
                 vloss = (
                     mse(preds["cash_purchase_intent"] / 100.0, y_c / 100.0)
                     + mse(preds["financed_purchase_intent"] / 100.0, y_e / 100.0)
                     + mse(preds["predicted_rating"] / 5.0, y_r / 5.0)
-                    + 0.35 * ce(preds["perception_logits"], y_p)
+                    + 0.45 * ce(preds["perception_logits"], y_p)
                     + 0.4 * mse(preds["nps"] / 10.0, y_n / 10.0)
                     + 0.4 * mse(preds["retention_affinity"] / 100.0, y_rt / 100.0)
+                    + 0.55 * mse(preds["affinity_score"], y_af)
                 )
                 val_loss_acc += float(vloss.item())
                 val_batches += 1

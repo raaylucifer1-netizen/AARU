@@ -244,9 +244,14 @@ class UniversalMarketSimulator:
                 })
             return sorted(out, key=lambda x: x["adoption_pct"], reverse=True)
 
+        total_profiles = sum(int(v[0]) for v in acc["states"].values())
+        min_state_n = max(10, int(total_profiles * 0.015)) if total_profiles >= 1000 else 1
+        eligible_states = [kv for kv in acc["states"].items() if kv[1][0] >= min_state_n]
+        ranked_states = eligible_states if len(eligible_states) >= 6 else list(acc["states"].items())
+
         top_states = []
         for st, (cnt, isum, rsum) in sorted(
-            acc["states"].items(),
+            ranked_states,
             key=lambda kv: kv[1][1] / max(kv[1][0], 1),
             reverse=True,
         ):
@@ -315,6 +320,10 @@ class UniversalMarketSimulator:
             live_market_median=competitor_intel.get("estimated_market_median_price_inr"),
             live_competitors=competitor_intel.get("competitors_identified"),
         )
+        # Anchor the benchmark median & competitors onto product_dict so price-curve sweeps
+        # compare every candidate price against the exact same competitive market anchor.
+        product_dict["live_market_median"] = float(benchmark_info.get("benchmark_price_inr") or price)
+        product_dict["live_competitors"] = competitor_intel.get("competitors_identified") or []
 
         # Chunked streaming execution supporting 1,000 up to all 14,700,000 (1.47 Cr) personas
         total_n = 0
@@ -327,9 +336,9 @@ class UniversalMarketSimulator:
         promoters_cnt = 0
         passives_cnt = 0
         detractors_cnt = 0
-        great_val_cnt = 0
-        fair_cnt = 0
-        too_exp_cnt = 0
+        great_val_cnt = 0.0
+        fair_cnt = 0.0
+        too_exp_cnt = 0.0
         star_counts = np.zeros(5, dtype=np.int64)
         high_intent_buyers_cnt = 0
         acc = self._init_cohort_accumulators()
@@ -354,6 +363,7 @@ class UniversalMarketSimulator:
             e_ints = vec["financed_purchase_intent"]
             ratings = vec["predicted_rating"]
             p_idx = vec["perc_idx"]
+            p_probs = vec.get("perc_probs")
             affs = vec["neural_affinity_score"]
 
             total_n += cnt
@@ -369,9 +379,14 @@ class UniversalMarketSimulator:
             gv_mask = p_idx == 0
             fair_mask = p_idx == 1
             te_mask = p_idx == 2
-            great_val_cnt += int(np.sum(gv_mask))
-            fair_cnt += int(np.sum(fair_mask))
-            too_exp_cnt += int(np.sum(te_mask))
+            if p_probs is not None and len(p_probs) == cnt:
+                great_val_cnt += float(np.sum(p_probs[:, 0]))
+                fair_cnt += float(np.sum(p_probs[:, 1]))
+                too_exp_cnt += float(np.sum(p_probs[:, 2]))
+            else:
+                great_val_cnt += float(np.sum(gv_mask))
+                fair_cnt += float(np.sum(fair_mask))
+                too_exp_cnt += float(np.sum(te_mask))
 
             prom_mask = (intents >= 60.0) & (~te_mask)
             detr_mask = (intents <= 30.0) | te_mask

@@ -315,7 +315,9 @@ class Stage1Predictor:
             c_int = np.clip(np.nan_to_num(preds["cash_purchase_intent"].cpu().numpy(), nan=35.0, posinf=98.0, neginf=1.0), 0.0, 100.0)
             e_raw = np.clip(np.nan_to_num(preds["financed_purchase_intent"].cpu().numpy(), nan=35.0, posinf=98.0, neginf=1.0), 0.0, 100.0)
             ratings = np.clip(np.nan_to_num(preds["predicted_rating"].cpu().numpy(), nan=3.2, posinf=5.0, neginf=1.0), 1.0, 5.0)
-            perc_idx = np.clip(preds["perception_logits"].argmax(dim=-1).cpu().numpy(), 0, len(self.perception_classes) - 1)
+            perc_logits = preds["perception_logits"]
+            perc_probs = torch.softmax(perc_logits, dim=-1).cpu().numpy()
+            perc_idx = np.clip(perc_logits.argmax(dim=-1).cpu().numpy(), 0, len(self.perception_classes) - 1)
             affinities = np.clip(np.nan_to_num(preds["affinity_score"].cpu().numpy(), nan=0.0, posinf=1.0, neginf=-1.0), -1.0, 1.0)
 
             use_emi = np.full(n, is_emi_app, dtype=bool) & has_emi_adv
@@ -329,6 +331,7 @@ class Stage1Predictor:
             "financed_purchase_intent": e_int.astype(np.float64),
             "predicted_rating": ratings.astype(np.float64),
             "perc_idx": perc_idx.astype(np.int64),
+            "perc_probs": perc_probs.astype(np.float64) if self.is_two_tower and self.model is not None else None,
             "neural_affinity_score": affinities.astype(np.float64),
             "benchmark_info": benchmark_info,
             "economic_tier": sem["economic_tier"],
