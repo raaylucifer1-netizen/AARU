@@ -975,56 +975,148 @@ export default function StudioWorkspace({
           </div>
         )}
 
-        {Object.keys(brutal).length > 0 && (
-          <div className="rounded-2xl border border-white/10 bg-[#0b0b0d] p-5">
-            <h3 className="mb-2 text-sm font-semibold text-white">Strategic Reality Check</h3>
-            <div className="grid grid-cols-1 gap-3 text-xs text-[#c9c9d2] sm:grid-cols-2">
-              {Object.entries(brutal)
-                .slice(0, 6)
-                .map(([k, v]) => (
-                  <div key={k} className="rounded-xl border border-white/10 bg-[#121216] p-3">
+        {Object.keys(brutal).length > 0 && (() => {
+          const standing = brutal.standing_vs_competitors ? String(brutal.standing_vs_competitors) : null;
+          const competitors = Array.isArray(brutal.competitors_detected)
+            ? (brutal.competitors_detected as unknown[]).map(String).filter(Boolean)
+            : [];
+          const ladder = Array.isArray(brutal.detected_price_ladder_inr)
+            ? (brutal.detected_price_ladder_inr as unknown[]).map((n) => `₹${Number(n).toLocaleString("en-IN")}`)
+            : [];
+          const medianPrice =
+            typeof brutal.market_median_price_inr === "number"
+              ? `₹${brutal.market_median_price_inr.toLocaleString("en-IN")}`
+              : null;
+          const praises = Array.isArray(brutal.objective_praises)
+            ? (brutal.objective_praises as Array<Record<string, unknown>>)
+            : [];
+
+          if (!standing && competitors.length === 0 && praises.length === 0 && !medianPrice) {
+            return null;
+          }
+
+          return (
+            <div className="rounded-2xl border border-white/10 bg-[#0b0b0d] p-5">
+              <h3 className="mb-3 text-sm font-semibold text-white">Competitive &amp; Market Reality Check</h3>
+              <div className="grid grid-cols-1 gap-3 text-xs text-[#c9c9d2] sm:grid-cols-2">
+                {standing && (
+                  <div className="rounded-xl border border-white/10 bg-[#121216] p-3.5">
                     <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[#8e8e98]">
-                      {k.replace(/_/g, " ")}
+                      Standing vs Competitors
                     </div>
-                    <div className="leading-relaxed text-white">
-                      {Array.isArray(v)
-                        ? v.join(" • ")
-                        : typeof v === "object" && v !== null
-                        ? JSON.stringify(v)
-                        : String(v)}
-                    </div>
+                    <div className="leading-relaxed text-white">{standing}</div>
                   </div>
-                ))}
+                )}
+                {competitors.length > 0 && (
+                  <div className="rounded-xl border border-white/10 bg-[#121216] p-3.5">
+                    <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[#8e8e98]">
+                      Competitors Detected
+                    </div>
+                    <div className="leading-relaxed text-white">{competitors.join(" • ")}</div>
+                  </div>
+                )}
+                {medianPrice && (
+                  <div className="rounded-xl border border-white/10 bg-[#121216] p-3.5">
+                    <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[#8e8e98]">
+                      Detected Market Median
+                    </div>
+                    <div className="font-mono text-sm font-semibold text-white">{medianPrice}</div>
+                  </div>
+                )}
+                {ladder.length > 0 && (
+                  <div className="rounded-xl border border-white/10 bg-[#121216] p-3.5">
+                    <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[#8e8e98]">
+                      Price Ladder Observed
+                    </div>
+                    <div className="leading-relaxed text-white">{ladder.slice(0, 8).join(" • ")}</div>
+                  </div>
+                )}
+              </div>
+              {praises.length > 0 && (
+                <div className="mt-3 grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
+                  {praises.slice(0, 4).map((p, idx) => (
+                    <div key={idx} className="rounded-xl border border-emerald-400/20 bg-emerald-500/5 p-3.5">
+                      <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
+                        {String(p.pillar ?? "Core Strength")}
+                      </div>
+                      <p className="leading-relaxed text-[#d7d7de]">{String(p.finding ?? "")}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
-          </div>
-        )}
+          );
+        })()}
 
         {reviews.length > 0 && (
           <div className="rounded-2xl border border-white/10 bg-[#0b0b0d] p-5">
             <h3 className="mb-3 text-sm font-semibold text-white">Exemplar Consumer Reactions</h3>
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              {reviews.slice(0, 4).map((rev, i) => (
-                <div key={i} className="rounded-xl border border-white/10 bg-[#121216] p-3.5 text-xs">
-                  <div className="mb-1 font-semibold text-white">
-                    {String(rev.exemplar_role ?? rev.persona_id ?? `Persona ${i + 1}`)}
+              {reviews.slice(0, 4).map((rev, i) => {
+                const demoInfo = (rev.demographics || {}) as Record<string, unknown>;
+                const genRev = (rev.generated_review || {}) as Record<string, unknown>;
+                const st1 = (rev.stage_1_predictions || {}) as Record<string, unknown>;
+
+                const roleTitle = String(
+                  rev.exemplar_role ?? rev.persona_name ?? rev.persona_id ?? `Persona ${i + 1}`
+                );
+                const reviewText = String(
+                  genRev.review_text ??
+                    rev.qualitative_review ??
+                    rev.verdict ??
+                    rev.summary ??
+                    "Evaluation completed."
+                );
+                const sublineParts = [
+                  demoInfo.age ? `${String(demoInfo.age)}yo` : null,
+                  demoInfo.occupation ? String(demoInfo.occupation) : null,
+                  demoInfo.city ? String(demoInfo.city) : null,
+                  genRev.language ? `(${String(genRev.language)})` : null,
+                ].filter(Boolean);
+                const objections = Array.isArray(genRev.main_objections)
+                  ? (genRev.main_objections as unknown[]).map(String).filter(Boolean)
+                  : [];
+                const improvements = Array.isArray(genRev.suggested_improvements)
+                  ? (genRev.suggested_improvements as unknown[]).map(String).filter(Boolean)
+                  : [];
+
+                return (
+                  <div key={i} className="flex flex-col justify-between rounded-xl border border-white/10 bg-[#121216] p-4 text-xs">
+                    <div>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-semibold text-white">{roleTitle}</span>
+                        {st1.predicted_rating !== undefined && (
+                          <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-[10px] text-emerald-300">
+                            {String(st1.predicted_rating)}★ &bull; {String(st1.purchase_intent ?? "—")}% Intent
+                          </span>
+                        )}
+                      </div>
+                      {sublineParts.length > 0 && (
+                        <div className="mt-0.5 text-[11px] text-[#8e8e98]">{sublineParts.join(" • ")}</div>
+                      )}
+                      <p className="mt-2.5 leading-relaxed text-[#d7d7de]">&ldquo;{reviewText}&rdquo;</p>
+                    </div>
+
+                    {(objections.length > 0 || improvements.length > 0) && (
+                      <div className="mt-3 space-y-1.5 border-t border-white/5 pt-2.5 text-[11px]">
+                        {objections.length > 0 && (
+                          <div className="text-amber-300/90">
+                            <span className="font-semibold">Key Objection:</span> {objections[0]}
+                          </div>
+                        )}
+                        {improvements.length > 0 && (
+                          <div className="text-emerald-300/90">
+                            <span className="font-semibold">Suggested Fix:</span> {improvements[0]}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
-                  <p className="leading-relaxed text-[#b5b5be]">
-                    {String(rev.qualitative_review ?? rev.verdict ?? rev.summary ?? JSON.stringify(rev))}
-                  </p>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}
-
-        <details className="rounded-2xl border border-white/10 bg-[#0b0b0d] p-5">
-          <summary className="cursor-pointer text-xs font-semibold text-[#9a9aa3] hover:text-white">
-            Inspect Full Raw 5-Pillar JSON Payload
-          </summary>
-          <pre className="mt-3 max-h-[380px] overflow-auto rounded-xl bg-[#050505] p-4 text-xs leading-relaxed text-[#c9c9d2]">
-            {JSON.stringify(res, null, 2)}
-          </pre>
-        </details>
       </div>
     );
   }
@@ -1924,7 +2016,7 @@ export default function StudioWorkspace({
                           <span>Round {String(entry.round ?? idx + 1)}</span>
                         </div>
                         <p className="leading-relaxed text-[#d0d0d8]">
-                          {String(entry.statement ?? entry.response ?? JSON.stringify(entry))}
+                          {String(entry.statement ?? entry.response ?? "Response recorded.")}
                         </p>
                       </div>
                     ))}
