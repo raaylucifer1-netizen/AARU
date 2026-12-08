@@ -17,7 +17,6 @@ interface FounderIdCardProps {
 export default function FounderIdCard({
   fullName,
   email,
-  avatarUrl,
   initialHasPassword,
   initialUnlocked,
 }: FounderIdCardProps) {
@@ -125,9 +124,9 @@ export default function FounderIdCard({
 
   return (
     <>
-      {/* 3D INTERACTIVE HOLO FLIP FOUNDER PASS */}
-      <div className="mx-auto flex w-full max-w-[340px] flex-col items-center lg:w-[340px]">
-        <div className="h-[410px] w-full">
+      {/* COMPACT SIDE 3D HOLO FLIP FOUNDER PASS */}
+      <div className="mx-auto flex w-[180px] shrink-0 flex-col items-center lg:mx-0">
+        <div className="h-[225px] w-full">
           <HoloFlipBadge
             background="transparent"
             cardColor="#F2F1EC"
@@ -141,9 +140,8 @@ export default function FounderIdCard({
               { label: "Security", value: 100 },
               { label: "Privilege", value: 100 },
             ]}
-            image={avatarUrl || undefined}
-            imageFit="cover"
-            size={90}
+            monogram="RAAY"
+            size={92}
             font={{ fontSize: 14 }}
             back={{
               setName: "AARU INDIA",
@@ -155,28 +153,28 @@ export default function FounderIdCard({
             advanced={{
               lineY: 5,
               lineWidth: 80,
-              lineSag: 10,
-              stringLength: 26,
+              lineSag: 8,
+              stringLength: 20,
               autoPlay: true,
-              shadowOpacity: 28,
+              shadowOpacity: 24,
             }}
             onCardDoubleClick={() => refreshStatusAndOpen()}
           />
         </div>
 
-        {/* Vault Trigger & Passcode Controls */}
-        <div className="mt-1 flex w-full items-center justify-center gap-2">
+        {/* Compact Vault Trigger & Passcode Controls */}
+        <div className="mt-1 flex w-full items-center justify-center gap-1.5">
           <button
             type="button"
             onClick={() => refreshStatusAndOpen()}
-            className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 font-mono text-[10px] font-bold tracking-wider transition ${
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[9px] font-bold tracking-wider transition ${
               vaultUnlocked
                 ? "border-emerald-400/40 bg-emerald-500/15 text-emerald-300 hover:border-emerald-400/70 hover:bg-emerald-500/25"
                 : "border-[#D4AF37]/40 bg-[#D4AF37]/15 text-[#f3d97d] hover:border-[#D4AF37]/75 hover:bg-[#D4AF37]/25"
             }`}
           >
-            {vaultUnlocked ? <Unlock className="h-3 w-3" /> : <Lock className="h-3 w-3" />}
-            <span>{vaultUnlocked ? "VAULT ACTIVE • Open Admin Room →" : "VAULT LOCKED • Enter Admin Room →"}</span>
+            {vaultUnlocked ? <Unlock className="h-2.5 w-2.5" /> : <Lock className="h-2.5 w-2.5" />}
+            <span>{vaultUnlocked ? "ADMIN ROOM →" : "UNLOCK VAULT →"}</span>
           </button>
 
           {hasPassword && (
@@ -184,15 +182,12 @@ export default function FounderIdCard({
               type="button"
               title="Change Personal Vault Passcode"
               onClick={() => refreshStatusAndOpen("change")}
-              className="rounded-full border border-[#D4AF37]/35 bg-[#15120a] p-1.5 text-[#D4AF37] transition hover:border-[#D4AF37] hover:bg-[#D4AF37]/15"
+              className="cursor-pointer rounded-full border border-[#D4AF37]/35 bg-[#15120a] p-1 text-[#D4AF37] transition hover:border-[#D4AF37] hover:bg-[#D4AF37]/15"
             >
-              <KeyRound className="h-3.5 w-3.5" />
+              <KeyRound className="h-3 w-3" />
             </button>
           )}
         </div>
-        <p className="mt-1.5 text-center font-mono text-[10px] text-[#7a7a85]">
-          Click badge to flip 3D · Hover for holo glare
-        </p>
       </div>
 
       {/* FOUNDER VAULT MODAL (SETUP / UNLOCK / CHANGE PASSWORD) */}

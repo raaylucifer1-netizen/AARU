@@ -76,6 +76,7 @@ export interface HoloFlipBadgeProps {
   cardNumber?: string;
   stats?: HoloFlipBadgeStat[];
   image?: string | { src?: string };
+  monogram?: string;
   artworkBg?: string;
   imageFit?: "cover" | "contain";
   imageSize?: number;
@@ -344,6 +345,64 @@ function Logo({
   );
 }
 
+function MonogramArt({ text }: { text: string }) {
+  return (
+    <div
+      style={{
+        position: "absolute",
+        inset: 0,
+        background: "radial-gradient(circle at 50% 44%, #151722 0%, #09090d 70%, #050507 100%)",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
+      <svg
+        viewBox="0 0 320 240"
+        width="100%"
+        height="100%"
+        preserveAspectRatio="xMidYMid slice"
+        style={{ position: "absolute", inset: 0, display: "block" }}
+      >
+        <circle cx="160" cy="120" r="98" stroke="rgba(255,255,255,0.08)" strokeWidth="1" fill="none" />
+        <circle
+          cx="160"
+          cy="120"
+          r="76"
+          stroke="rgba(255,255,255,0.14)"
+          strokeWidth="1"
+          strokeDasharray="2 6"
+          fill="none"
+        />
+        <polygon
+          points="160,48 222,84 222,156 160,192 98,156 98,84"
+          stroke="rgba(255,255,255,0.12)"
+          strokeWidth="1"
+          fill="none"
+        />
+        <circle cx="160" cy="120" r="54" stroke="rgba(255,255,255,0.10)" strokeWidth="1" fill="none" />
+        <line x1="20" y1="120" x2="300" y2="120" stroke="rgba(255,255,255,0.05)" strokeWidth="1" />
+        <line x1="160" y1="10" x2="160" y2="230" stroke="rgba(255,255,255,0.05)" strokeWidth="1" />
+      </svg>
+      <span
+        style={{
+          position: "relative",
+          zIndex: 1,
+          fontFamily: FONT,
+          fontSize: "clamp(16px, 14cqw, 26px)",
+          fontWeight: 700,
+          letterSpacing: "0.22em",
+          paddingLeft: "0.22em",
+          color: "#f5f5f7",
+          textShadow: "0 2px 14px rgba(255,255,255,0.22)",
+        }}
+      >
+        {text}
+      </span>
+    </div>
+  );
+}
+
 /**
  * Interactive 3D hanging holographic trading-card badge with spring flip,
  * pendulum swing, pointer glare, and foil lattice back.
@@ -360,6 +419,7 @@ export default function HoloFlipBadge(props: HoloFlipBadgeProps) {
     cardNumber = "AARU-L5",
     stats = DEFAULT_STATS,
     image,
+    monogram,
     artworkBg = ADVANCED_DEFAULTS.skyTop,
     imageFit = "cover",
     imageSize = 100,
@@ -949,7 +1009,12 @@ export default function HoloFlipBadge(props: HoloFlipBadgeProps) {
                   boxShadow: `inset 0 0 0 ${HAIR}px rgba(0,0,0,0.075)`,
                 }}
               >
-                {!(imgSrc && imgOk) && <AuroraArt id={uid} top={artworkBg} bottom={adv.skyBottom} />}
+                {!(imgSrc && imgOk) &&
+                  (monogram ? (
+                    <MonogramArt text={monogram} />
+                  ) : (
+                    <AuroraArt id={uid} top={artworkBg} bottom={adv.skyBottom} />
+                  ))}
                 {imgSrc && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img

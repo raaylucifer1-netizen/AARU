@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Download, Save, ShieldAlert, Trash2 } from "lucide-react";
+import { ArrowLeft, Save, ShieldAlert } from "lucide-react";
 import FounderIdCard from "@/components/FounderIdCard";
 import type { ProfileRow, SubscriptionRow, UsageCreditsRow } from "@/lib/types";
 
@@ -130,7 +130,7 @@ export default function ProfileClient({
         <div
           className={
             profile.system_role === "founder_admin" && founderVault
-              ? "grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_auto]"
+              ? "grid grid-cols-1 items-center gap-6 lg:grid-cols-[minmax(0,1fr)_auto]"
               : ""
           }
         >
@@ -274,23 +274,6 @@ export default function ProfileClient({
           </div>
 
           <div className="flex flex-wrap gap-3 pt-2">
-            <a
-              href="/api/profile/export"
-              className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-4 py-2.5 text-xs font-semibold text-white hover:bg-white/10"
-            >
-              <Download className="h-3.5 w-3.5" />
-              <span>Export My Data (JSON)</span>
-            </a>
-
-            <button
-              type="button"
-              onClick={() => setConfirmMode("data_only")}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-amber-400/30 bg-amber-500/10 px-4 py-2.5 text-xs font-semibold text-amber-300 hover:bg-amber-500/20"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-              <span>Delete All My Data</span>
-            </button>
-
             <button
               type="button"
               onClick={() => setConfirmMode("account")}
