@@ -1,10 +1,10 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import gsap from "gsap";
 import { KeyRound, Lock, ShieldCheck, Unlock, X } from "lucide-react";
 import GoldPasswordInput from "@/components/GoldPasswordInput";
+import HoloFlipBadge from "@/components/HoloFlipBadge";
 
 interface FounderIdCardProps {
   fullName: string;
@@ -22,11 +22,6 @@ export default function FounderIdCard({
   initialUnlocked,
 }: FounderIdCardProps) {
   const router = useRouter();
-  const cardRef = useRef<HTMLDivElement | null>(null);
-  const glareRef = useRef<HTMLDivElement | null>(null);
-  const rotXTo = useRef<gsap.QuickToFunc | null>(null);
-  const rotYTo = useRef<gsap.QuickToFunc | null>(null);
-  const swayTween = useRef<gsap.core.Tween | null>(null);
 
   const [hasPassword, setHasPassword] = useState(initialHasPassword);
   const [vaultUnlocked, setVaultUnlocked] = useState(initialUnlocked);
@@ -44,56 +39,6 @@ export default function FounderIdCard({
   const [errorMsg, setErrorMsg] = useState("");
   const [infoMsg, setInfoMsg] = useState("");
 
-  useEffect(() => {
-    const el = cardRef.current;
-    if (!el) return;
-
-    gsap.set(el, { transformPerspective: 900, transformStyle: "preserve-3d" });
-    rotXTo.current = gsap.quickTo(el, "rotationX", { duration: 0.35, ease: "power3.out" });
-    rotYTo.current = gsap.quickTo(el, "rotationY", { duration: 0.35, ease: "power3.out" });
-
-    swayTween.current = gsap.to(el, {
-      rotationZ: 0.75,
-      y: -4,
-      duration: 3.4,
-      repeat: -1,
-      yoyo: true,
-      ease: "sine.inOut",
-    });
-
-    return () => {
-      swayTween.current?.kill();
-    };
-  }, []);
-
-  function handleMouseMove(e: React.MouseEvent<HTMLDivElement>) {
-    const el = cardRef.current;
-    if (!el) return;
-    swayTween.current?.pause();
-    const rect = el.getBoundingClientRect();
-    const px = (e.clientX - rect.left) / rect.width;
-    const py = (e.clientY - rect.top) / rect.height;
-    const rotateY = (px - 0.5) * 18;
-    const rotateX = (0.5 - py) * 16;
-
-    rotXTo.current?.(rotateX);
-    rotYTo.current?.(rotateY);
-
-    if (glareRef.current) {
-      glareRef.current.style.opacity = "1";
-      glareRef.current.style.background = `radial-gradient(circle at ${px * 100}% ${py * 100}%, rgba(212, 175, 55, 0.28), rgba(255, 255, 255, 0.05) 35%, transparent 65%)`;
-    }
-  }
-
-  function handleMouseLeave() {
-    rotXTo.current?.(0);
-    rotYTo.current?.(0);
-    if (glareRef.current) {
-      glareRef.current.style.opacity = "0";
-    }
-    swayTween.current?.resume();
-  }
-
   async function refreshStatusAndOpen(preferredTab?: "setup" | "unlock" | "change") {
     setErrorMsg("");
     setInfoMsg("");
@@ -101,21 +46,6 @@ export default function FounderIdCard({
     setConfirmPassword("");
     setCurrentPassword("");
     setNewPassword("");
-
-    if (cardRef.current) {
-      gsap.fromTo(
-        cardRef.current,
-        { scale: 1 },
-        {
-          scale: 1.04,
-          rotationY: 12,
-          duration: 0.16,
-          yoyo: true,
-          repeat: 1,
-          ease: "power2.out",
-        }
-      );
-    }
 
     try {
       const res = await fetch("/api/admin/vault/status", { cache: "no-store" });
@@ -191,143 +121,78 @@ export default function FounderIdCard({
     }
   }
 
+  const displayName = fullName || email.split("@")[0];
+
   return (
     <>
-      {/* 3D INTERACTIVE LANYARD FOUNDER PASS */}
-      <div className="flex flex-col items-center">
-        {/* Metallic Lanyard Clip */}
-        <div className="flex flex-col items-center">
-          <div className="h-5 w-8 rounded-t-md border border-b-0 border-[#D4AF37]/45 bg-gradient-to-b from-[#1e1a10] to-[#0b0b0d]" />
-          <div className="h-2 w-12 rounded-full border border-[#D4AF37]/60 bg-[#15120a] shadow-[0_0_12px_rgba(212,175,55,0.25)]" />
-        </div>
-
-        <div
-          ref={cardRef}
-          onMouseMove={handleMouseMove}
-          onMouseLeave={handleMouseLeave}
-          onClick={() => refreshStatusAndOpen()}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              refreshStatusAndOpen();
-            }
-          }}
-          className="group relative w-[310px] cursor-pointer select-none overflow-hidden rounded-2xl border border-[#D4AF37]/45 bg-gradient-to-br from-[#0e0d0a] via-[#050505] to-[#131008] p-5 shadow-[0_24px_60px_rgba(0,0,0,0.9),0_0_32px_rgba(212,175,55,0.12)] transition-shadow hover:border-[#D4AF37]/80"
-        >
-          {/* Holographic Glare Overlay */}
-          <div
-            ref={glareRef}
-            className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300"
+      {/* 3D INTERACTIVE HOLO FLIP FOUNDER PASS */}
+      <div className="mx-auto flex w-full max-w-[340px] flex-col items-center lg:w-[340px]">
+        <div className="h-[410px] w-full">
+          <HoloFlipBadge
+            background="transparent"
+            cardColor="#F2F1EC"
+            holoTint="#D8CBF3"
+            cardName={displayName}
+            cardType="Co-Founder & Architect"
+            rarity={5}
+            cardNumber="AARU-L5"
+            stats={[
+              { label: "Clearance", value: 100 },
+              { label: "Security", value: 100 },
+              { label: "Privilege", value: 100 },
+            ]}
+            image={avatarUrl || undefined}
+            imageFit="cover"
+            size={90}
+            font={{ fontSize: 14 }}
+            back={{
+              setName: "AARU INDIA",
+              edition: "EXECUTIVE PASS",
+              rarityLabel: vaultUnlocked ? "Vault Active" : "Vault Locked",
+              flavour: "Level-5 Root access across 1.47 Crore Indian Consumer Personas.",
+              illustrator: "AARU Studio",
+            }}
+            advanced={{
+              lineY: 5,
+              lineWidth: 80,
+              lineSag: 10,
+              stringLength: 26,
+              autoPlay: true,
+              shadowOpacity: 28,
+            }}
+            onCardDoubleClick={() => refreshStatusAndOpen()}
           />
-
-          {/* Top Security Bar */}
-          <div className="relative z-10 flex items-center justify-between border-b border-[#D4AF37]/20 pb-3">
-            <div className="flex items-center gap-2">
-              <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-[#D4AF37] shadow-[0_0_8px_#D4AF37]" />
-              <span className="font-mono text-[9px] font-semibold tracking-[0.18em] text-[#D4AF37]">
-                AARU INDIA • EXECUTIVE PASS
-              </span>
-            </div>
-            {hasPassword && (
-              <button
-                type="button"
-                title="Change Personal Vault Passcode"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  refreshStatusAndOpen("change");
-                }}
-                className="rounded-md border border-[#D4AF37]/30 bg-[#15120a] p-1 text-[#D4AF37] transition hover:border-[#D4AF37] hover:bg-[#D4AF37]/15"
-              >
-                <KeyRound className="h-3 w-3" />
-              </button>
-            )}
-          </div>
-
-          {/* Center Identity */}
-          <div className="relative z-10 my-4 flex items-center gap-3.5">
-            {avatarUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={avatarUrl}
-                alt={fullName}
-                referrerPolicy="no-referrer"
-                className="h-14 w-14 shrink-0 rounded-full border-2 border-[#D4AF37] object-cover shadow-[0_0_16px_rgba(212,175,55,0.3)]"
-              />
-            ) : (
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-2 border-[#D4AF37] bg-[#18140b] text-lg font-bold text-[#D4AF37]">
-                {(fullName || email || "F")[0].toUpperCase()}
-              </div>
-            )}
-
-            <div className="min-w-0">
-              <div className="truncate text-sm font-semibold tracking-tight text-white">
-                {fullName || email.split("@")[0]}
-              </div>
-              <div className="font-mono text-[10px] font-medium tracking-wider text-[#D4AF37]">
-                CO-FOUNDER &amp; ARCHITECT
-              </div>
-              <div className="mt-1 inline-block rounded border border-[#D4AF37]/35 bg-[#D4AF37]/10 px-1.5 py-0.5 font-mono text-[9px] font-semibold tracking-widest text-[#f3d97d]">
-                CLEARANCE: LEVEL-5 ROOT
-              </div>
-            </div>
-          </div>
-
-          {/* EMV Gold Chip & Etched Laser Barcode Strip */}
-          <div className="relative z-10 mt-3 flex items-center justify-between border-t border-[#D4AF37]/20 pt-3">
-            <div className="flex items-center gap-2.5">
-              {/* Metallic Gold Chip SVG */}
-              <svg width="26" height="20" viewBox="0 0 26 20" fill="none" aria-hidden="true">
-                <rect
-                  x="0.75"
-                  y="0.75"
-                  width="24.5"
-                  height="18.5"
-                  rx="3.25"
-                  fill="#1f190b"
-                  stroke="#D4AF37"
-                  strokeWidth="1.2"
-                />
-                <path d="M9 1V19M17 1V19M1 10H25" stroke="#D4AF37" strokeOpacity="0.55" strokeWidth="1" />
-              </svg>
-              {/* Simulated Laser-Etched Barcode */}
-              <div className="flex h-4 items-center gap-[2px] opacity-70" aria-hidden="true">
-                {[2, 1, 3, 1, 2, 2, 1, 3, 1, 2, 1, 2].map((w, i) => (
-                  <span
-                    key={i}
-                    className="h-full bg-[#D4AF37]"
-                    style={{ width: `${w}px` }}
-                  />
-                ))}
-              </div>
-            </div>
-
-            <span
-              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-[9px] font-bold tracking-wider ${
-                vaultUnlocked
-                  ? "border border-emerald-400/40 bg-emerald-500/15 text-emerald-300"
-                  : "border border-[#D4AF37]/40 bg-[#D4AF37]/15 text-[#f3d97d]"
-              }`}
-            >
-              {vaultUnlocked ? (
-                <>
-                  <Unlock className="h-2.5 w-2.5" />
-                  <span>VAULT ACTIVE</span>
-                </>
-              ) : (
-                <>
-                  <Lock className="h-2.5 w-2.5" />
-                  <span>VAULT LOCKED</span>
-                </>
-              )}
-            </span>
-          </div>
-
-          <div className="relative z-10 mt-2.5 text-center font-mono text-[10px] text-[#a89b6d] transition group-hover:text-[#f3d97d]">
-            {vaultUnlocked ? "Click ID Card to Open Admin Room →" : "Click ID Card to Enter Admin Room"}
-          </div>
         </div>
+
+        {/* Vault Trigger & Passcode Controls */}
+        <div className="mt-1 flex w-full items-center justify-center gap-2">
+          <button
+            type="button"
+            onClick={() => refreshStatusAndOpen()}
+            className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 font-mono text-[10px] font-bold tracking-wider transition ${
+              vaultUnlocked
+                ? "border-emerald-400/40 bg-emerald-500/15 text-emerald-300 hover:border-emerald-400/70 hover:bg-emerald-500/25"
+                : "border-[#D4AF37]/40 bg-[#D4AF37]/15 text-[#f3d97d] hover:border-[#D4AF37]/75 hover:bg-[#D4AF37]/25"
+            }`}
+          >
+            {vaultUnlocked ? <Unlock className="h-3 w-3" /> : <Lock className="h-3 w-3" />}
+            <span>{vaultUnlocked ? "VAULT ACTIVE • Open Admin Room →" : "VAULT LOCKED • Enter Admin Room →"}</span>
+          </button>
+
+          {hasPassword && (
+            <button
+              type="button"
+              title="Change Personal Vault Passcode"
+              onClick={() => refreshStatusAndOpen("change")}
+              className="rounded-full border border-[#D4AF37]/35 bg-[#15120a] p-1.5 text-[#D4AF37] transition hover:border-[#D4AF37] hover:bg-[#D4AF37]/15"
+            >
+              <KeyRound className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+        <p className="mt-1.5 text-center font-mono text-[10px] text-[#7a7a85]">
+          Click badge to flip 3D · Hover for holo glare
+        </p>
       </div>
 
       {/* FOUNDER VAULT MODAL (SETUP / UNLOCK / CHANGE PASSWORD) */}
