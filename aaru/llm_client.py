@@ -1,40 +1,48 @@
-import os
-import sys
 import json
-import urllib.request
+import os
 import urllib.error
-from typing import Optional, Dict, Any
+import urllib.request
+from typing import Any, Dict, List, Optional
 
-def load_env_file():
-    """Lightweight zero-dependency .env loader."""
+DEFAULT_GEMINI_MODELS = ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.8-flash"]
+
+
+def load_env_file() -> None:
+    """Lightweight zero-dependency .env loader across repo root and backend/."""
+    root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     candidates = [
         os.path.join(os.getcwd(), ".env"),
-        os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env"),
+        os.path.join(os.getcwd(), ".env.local"),
+        os.path.join(root_dir, ".env"),
+        os.path.join(root_dir, "backend", ".env"),
+        os.path.join(root_dir, "backend", ".env.local"),
     ]
     for env_path in candidates:
-        if os.path.exists(env_path):
-            try:
-                with open(env_path, "r", encoding="utf-8") as f:
-                    for line in f:
-                        line = line.strip()
-                        if line and not line.startswith("#") and "=" in line:
-                            k, v = line.split("=", 1)
-                            k = k.strip()
-                            v = v.strip().strip("'").strip('"')
-                            if k not in os.environ and v:
-                                os.environ[k] = v
-            except Exception:
-                pass
-            break
+        if not os.path.exists(env_path):
+            continue
+        try:
+            with open(env_path, "r", encoding="utf-8") as f:
+                for line in f:
+                    line = line.strip()
+                    if line and not line.startswith("#") and "=" in line:
+                        k, v = line.split("=", 1)
+                        k = k.strip()
+                        v = v.strip().strip("'").strip('"')
+                        if k not in os.environ and v:
+                            os.environ[k] = v
+        except Exception:
+            pass
+
 
 load_env_file()
 
+
 class LLMClient:
     """
-    Pluggable LLM Backend for AARU Qualitative Persona Agent.
-    Supports Google Gemini, OpenAI, local Ollama (Llama 3 / Mistral), or offline fallback.
-    Zero mandatory external dependencies (uses standard urllib).
+    Pluggable LLM Backend for AARU Qualitative Persona Agent & Focus Groups.
+    Routes through Google Gemini 3.5 Flash / Flash-Lite, OpenAI, or local Ollama.
     """
+
     def __init__(self):
         load_env_file()
         self.gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
@@ -42,7 +50,7 @@ class LLMClient:
         self.ollama_host = os.environ.get("OLLAMA_HOST", "http://localhost:11434").strip()
 
     def is_available(self) -> bool:
-        """Returns True if any live LLM backend is detected."""
+        """Returns True if any live LLM backend is configured."""
         return bool(self.gemini_key or self.openai_key or self._check_ollama())
 
     def _check_ollama(self) -> bool:
@@ -53,44 +61,63 @@ class LLMClient:
         except Exception:
             return False
 
-    def generate(self, system_prompt: str, user_prompt: str, temperature: float = 0.7) -> Optional[str]:
+    def generate(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        temperature: float = 0.7,
+        history: Optional[List[Dict[str, str]]] = None,
+        models: Optional[List[str]] = None,
+        timeout_sec: float = 15.0,
+    ) -> Optional[str]:
         """
-        Routes the prompt to available LLM backend:
-        1. Gemini (Default: gemini-3.5-flash with resilient fallback)
-        2. OpenAI (if OPENAI_API_KEY is set)
-        3. Ollama (if running locally)
-        Returns None if no LLM is configured or request fails (triggers fallback).
+        Routes the prompt (and optional conversation history) to Gemini 3.x, OpenAI, or Ollama.
+        Returns None only if all backends are unavailable or fail.
         """
-        # 1. Try Gemini (Prioritized per user directive)
         if self.gemini_key:
-            candidate_models = ["gemini-2.5-flash", "gemini-flash-lite-latest"]
-            for model in candidate_models:
+            contents: List[Dict[str, Any]] = []
+            for turn in (history or [])[-8:]:
+                role = "model" if str(turn.get("role", "")).lower() in ("assistant", "model") else "user"
+                txt = str(turn.get("content", "")).strip()
+                if txt:
+                    contents.append({"role": role, "parts": [{"text": txt}]})
+            contents.append({"role": "user", "parts": [{"text": user_prompt}]})
+
+            for model in (models or DEFAULT_GEMINI_MODELS):
                 try:
                     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={self.gemini_key}"
                     payload = {
                         "systemInstruction": {"parts": [{"text": system_prompt}]},
-                        "contents": [{"parts": [{"text": user_prompt}]}],
-                        "generationConfig": {"temperature": temperature}
+                        "contents": contents,
+                        "generationConfig": {"temperature": temperature},
                     }
                     data = json.dumps(payload).encode("utf-8")
                     req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
-                    with urllib.request.urlopen(req, timeout=6.0) as resp:
+                    with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
                         res_json = json.loads(resp.read().decode("utf-8"))
-                        return res_json["candidates"][0]["content"]["parts"][0]["text"].strip()
-                except Exception as e:
+                        cands = res_json.get("candidates") or []
+                        if cands:
+                            parts = (cands[0].get("content") or {}).get("parts") or []
+                            text = "".join(str(p.get("text", "")) for p in parts).strip()
+                            if text:
+                                return text
+                except Exception:
                     continue
 
-        # 2. Try OpenAI
         if self.openai_key:
             try:
                 url = "https://api.openai.com/v1/chat/completions"
+                messages: List[Dict[str, str]] = [{"role": "system", "content": system_prompt}]
+                for turn in (history or [])[-8:]:
+                    r = "assistant" if str(turn.get("role", "")).lower() in ("assistant", "model") else "user"
+                    t = str(turn.get("content", "")).strip()
+                    if t:
+                        messages.append({"role": r, "content": t})
+                messages.append({"role": "user", "content": user_prompt})
                 payload = {
                     "model": os.environ.get("OPENAI_MODEL", "gpt-4o-mini"),
-                    "messages": [
-                        {"role": "system", "content": system_prompt},
-                        {"role": "user", "content": user_prompt}
-                    ],
-                    "temperature": temperature
+                    "messages": messages,
+                    "temperature": temperature,
                 }
                 data = json.dumps(payload).encode("utf-8")
                 req = urllib.request.Request(
@@ -98,16 +125,15 @@ class LLMClient:
                     data=data,
                     headers={
                         "Content-Type": "application/json",
-                        "Authorization": f"Bearer {self.openai_key}"
-                    }
+                        "Authorization": f"Bearer {self.openai_key}",
+                    },
                 )
-                with urllib.request.urlopen(req, timeout=12.0) as resp:
+                with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
                     res_json = json.loads(resp.read().decode("utf-8"))
                     return res_json["choices"][0]["message"]["content"].strip()
-            except Exception as e:
-                print(f"[!] OpenAI API call failed ({e}), falling back...")
+            except Exception:
+                pass
 
-        # 3. Try Local Ollama
         if self._check_ollama():
             try:
                 url = f"{self.ollama_host}/api/generate"
@@ -116,15 +142,14 @@ class LLMClient:
                     "system": system_prompt,
                     "prompt": user_prompt,
                     "stream": False,
-                    "options": {"temperature": temperature}
+                    "options": {"temperature": temperature},
                 }
                 data = json.dumps(payload).encode("utf-8")
                 req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
-                with urllib.request.urlopen(req, timeout=12.0) as resp:
+                with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
                     res_json = json.loads(resp.read().decode("utf-8"))
-                    return res_json["response"].strip()
-            except Exception as e:
-                print(f"[!] Ollama call failed ({e}), falling back...")
+                    return str(res_json.get("response", "")).strip() or None
+            except Exception:
+                pass
 
         return None
-

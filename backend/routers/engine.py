@@ -233,39 +233,37 @@ async def stream_persona_interview(
             }
         )
 
-        prod_name = payload.product.get("name", "Product Concept")
-        category = payload.product.get("category", "General Good")
-        price = max(float(payload.product.get("price_inr", 2999)), 1.0)
-        monthly_income = max(agent.income_inr / 12.0, 1000.0)
-
-        history_lines = "\n".join(f"{m.role.upper()}: {m.content}" for m in payload.history[-6:])
-        sys_prompt = (
-            "You are a synthetic Indian consumer persona in a market research interview.\n"
-            f"Profile: {agent.occupation} from {agent.city}, {agent.state} ({agent.age}yo {agent.gender}), "
-            f"Annual Income INR {agent.income_inr:,.0f} (Monthly INR {monthly_income:,.0f}), "
-            f"Style: {agent.comm_style}, Tongue: {agent.primary_language}.\n"
-            f"Product Tested: {prod_name} ({category}) at INR {price:,.0f}.\n"
-            f"Stage 1 Quantitative Anchors (DO NOT CONTRADICT): Rating {st1['predicted_rating']}/5, "
-            f"Intent {st1['purchase_intent']}%, Perception: {st1['price_perception']}.\n"
-            f"Respond naturally in first-person {agent.primary_language} (2-4 concise sentences)."
-        )
-        user_prompt = f"{history_lines}\nUSER: {payload.question}".strip() if history_lines else payload.question
+        sys_prompt = agent.build_persona_system_prompt(payload.product, st1)
+        history_objs = [
+            {"role": m.role, "content": m.content}
+            for m in payload.history[-10:]
+            if str(m.content or "").strip()
+        ]
+        gemini_contents: List[Dict[str, Any]] = []
+        for turn in history_objs:
+            g_role = "model" if turn["role"].lower() in ("assistant", "model") else "user"
+            gemini_contents.append({"role": g_role, "parts": [{"text": turn["content"]}]})
+        gemini_contents.append({"role": "user", "parts": [{"text": payload.question}]})
 
         streamed_chunks: List[str] = []
         if agent.llm.gemini_key:
-            url = (
-                "https://generativelanguage.googleapis.com/v1beta/models/"
-                f"gemini-2.5-flash:streamGenerateContent?alt=sse&key={agent.llm.gemini_key}"
-            )
             body = {
                 "systemInstruction": {"parts": [{"text": sys_prompt}]},
-                "contents": [{"parts": [{"text": user_prompt}]}],
-                "generationConfig": {"temperature": 0.4},
+                "contents": gemini_contents,
+                "generationConfig": {"temperature": 0.72},
             }
-            try:
-                async with httpx.AsyncClient(timeout=20.0) as client:
-                    async with client.stream("POST", url, json=body) as resp:
-                        if resp.status_code == 200:
+            for model_name in ("gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.8-flash"):
+                if streamed_chunks:
+                    break
+                url = (
+                    "https://generativelanguage.googleapis.com/v1beta/models/"
+                    f"{model_name}:streamGenerateContent?alt=sse&key={agent.llm.gemini_key}"
+                )
+                try:
+                    async with httpx.AsyncClient(timeout=25.0) as client:
+                        async with client.stream("POST", url, json=body) as resp:
+                            if resp.status_code != 200:
+                                continue
                             async for line in resp.aiter_lines():
                                 if not line.startswith("data: "):
                                     continue
@@ -283,11 +281,17 @@ async def stream_persona_interview(
                                     if text_chunk:
                                         streamed_chunks.append(text_chunk)
                                         yield _sse_event({"type": "token", "text": text_chunk})
-            except Exception:
-                pass
+                except Exception:
+                    continue
 
         if not streamed_chunks:
-            fallback_reply = await run_in_threadpool(agent.chat, payload.question, payload.product)
+            fallback_reply = await run_in_threadpool(
+                agent.chat,
+                payload.question,
+                payload.product,
+                True,
+                history_objs,
+            )
             words = fallback_reply.split(" ")
             for i in range(0, len(words), 4):
                 chunk = " ".join(words[i : i + 4]) + (" " if i + 4 < len(words) else "")
@@ -311,7 +315,7 @@ def _run_focus_group_sync(engine_state: Any, req: FocusGroupRequest) -> Dict[str
             if found:
                 personas.append(found)
     if not personas:
-        exemplars = engine_state.retriever.get_exemplars()
+        exemplars = engine_state.retriever.get_exemplars(randomize=True)
         personas = [p for p in exemplars.values() if p]
 
     fg = FocusGroupSimulator(personas=personas)

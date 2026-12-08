@@ -44,9 +44,17 @@ class FocusGroupSimulator:
         prompts = topic_prompts or (default_prompts[:2] if fast_mode else default_prompts)
 
         transcript = []
+        prior_round_summary = ""
 
-        def _respond(agent: QualitativePersonaAgent, prompt_text: str) -> Dict[str, Any]:
-            ans = agent.chat(prompt_text, product, allow_llm=(not fast_mode))
+        def _respond(agent: QualitativePersonaAgent, prompt_text: str, round_ctx: str) -> Dict[str, Any]:
+            extra = f"What other consumers in the group just said:\n{round_ctx}" if round_ctx else ""
+            ans = agent.chat(
+                prompt_text,
+                product,
+                allow_llm=(not fast_mode),
+                extra_context=extra,
+                models=["gemini-3.5-flash-lite", "gemini-3.5-flash"],
+            )
             return {
                 "persona_id": agent.pid,
                 "speaker": f"{agent.occupation} ({agent.city}, {agent.age}yo)",
@@ -56,12 +64,15 @@ class FocusGroupSimulator:
 
         for round_idx, prompt in enumerate(prompts, start=1):
             with ThreadPoolExecutor(max_workers=max(1, min(len(self.agents), 5))) as pool:
-                responses = list(pool.map(lambda ag: _respond(ag, prompt), self.agents))
+                responses = list(pool.map(lambda ag: _respond(ag, prompt, prior_round_summary), self.agents))
             transcript.append({
                 "round": round_idx,
                 "moderator_prompt": prompt,
                 "persona_responses": responses,
             })
+            prior_round_summary = "\n".join(
+                f"- {r['speaker']}: {r['statement']}" for r in responses
+            )
 
         target_discount = max(int(price * 0.8), 1)
         consensus_points = [
@@ -101,11 +112,11 @@ Extract strictly valid JSON:
                     "contents": [{"parts": [{"text": fg_prompt}]}],
                     "generationConfig": {"temperature": 0.2, "responseMimeType": "application/json"}
                 }
-                for model_name in ["gemini-2.5-flash", "gemini-flash-latest"]:
+                for model_name in ["gemini-3.5-flash", "gemini-3.5-flash-lite"]:
                     try:
                         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={self.agents[0].llm.gemini_key}"
                         req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), headers={"Content-Type": "application/json"})
-                        with urllib.request.urlopen(req, timeout=8.0) as resp:
+                        with urllib.request.urlopen(req, timeout=15.0) as resp:
                             fg_res = json.loads(resp.read().decode("utf-8"))
                             parsed = json.loads(fg_res["candidates"][0]["content"]["parts"][0]["text"])
                             if "consensus" in parsed and parsed["consensus"]:

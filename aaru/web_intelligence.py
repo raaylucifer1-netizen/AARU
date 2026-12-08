@@ -145,13 +145,13 @@ Return strictly a valid JSON object with the following structure:
             "contents": [{"parts": [{"text": prompt}]}],
             "generationConfig": {"temperature": 0.2, "responseMimeType": "application/json"}
         }
-        candidate_models = ["gemini-2.5-flash", "gemini-flash-lite-latest"]
+        candidate_models = ["gemini-3.5-flash", "gemini-3.5-flash-lite"]
         for model in candidate_models:
             try:
                 url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
                 data = json.dumps(payload).encode("utf-8")
                 req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
-                with urllib.request.urlopen(req, timeout=6.0) as resp:
+                with urllib.request.urlopen(req, timeout=15.0) as resp:
                     res_json = json.loads(resp.read().decode("utf-8"))
                     text = res_json["candidates"][0]["content"]["parts"][0]["text"].strip()
                     # Strip accidental markdown code fences if LLM includes them
@@ -545,7 +545,7 @@ Paragraph 3: Give 3 concrete, non-negotiable strategic fixes to prevent commerci
 
         # 1. Try Gemini
         if gemini_key:
-            for model_name in ["gemini-2.5-flash", "gemini-flash-lite-latest"]:
+            for model_name in ["gemini-3.5-flash", "gemini-3.5-flash-lite"]:
                 try:
                     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={gemini_key}"
                     payload = {
@@ -555,7 +555,7 @@ Paragraph 3: Give 3 concrete, non-negotiable strategic fixes to prevent commerci
                     }
                     data = json.dumps(payload).encode("utf-8")
                     req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
-                    with urllib.request.urlopen(req, timeout=6.0) as resp:
+                    with urllib.request.urlopen(req, timeout=15.0) as resp:
                         res_json = json.loads(resp.read().decode("utf-8"))
                         raw_txt = res_json["candidates"][0]["content"]["parts"][0]["text"].strip()
                         validated = self._validate_grounded_prose(raw_txt, grounded_metrics, intent_val, rating_val)

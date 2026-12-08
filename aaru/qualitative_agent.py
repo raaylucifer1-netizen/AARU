@@ -98,18 +98,18 @@ Return strictly a valid JSON object with the following fields:
 }}
 """
         if self.llm.gemini_key:
-            candidate_models = ["gemini-2.5-flash", "gemini-flash-lite-latest"]
+            candidate_models = ["gemini-3.5-flash-lite", "gemini-3.5-flash"]
             payload = {
                 "systemInstruction": {"parts": [{"text": sys_prompt}]},
                 "contents": [{"parts": [{"text": user_prompt}]}],
-                "generationConfig": {"temperature": 0.3, "responseMimeType": "application/json"}
+                "generationConfig": {"temperature": 0.45, "responseMimeType": "application/json"}
             }
             data = json.dumps(payload).encode("utf-8")
             for model in candidate_models:
                 try:
                     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={self.llm.gemini_key}"
                     req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
-                    with urllib.request.urlopen(req, timeout=6.0) as resp:
+                    with urllib.request.urlopen(req, timeout=15.0) as resp:
                         res = json.loads(resp.read().decode("utf-8"))
                         text = res["candidates"][0]["content"]["parts"][0]["text"].strip()
                         if text.startswith("```"):
@@ -379,37 +379,82 @@ Return strictly a valid JSON object with the following fields:
             "rubric_scores": rubric
         }
 
-    def chat(self, user_question: str, product: Optional[Dict[str, Any]] = None, allow_llm: bool = True) -> str:
+    def build_persona_system_prompt(
+        self,
+        product: Dict[str, Any],
+        st1: Dict[str, Any],
+        extra_context: str = "",
+    ) -> str:
+        """Build a natural, richly grounded human persona system prompt from full DuckDB + Stage-1 profile."""
+        prod_name = product.get("name", "Product Concept")
+        category = product.get("category", "General Good")
+        desc = str(product.get("description") or "").strip()
+        price = max(float(product.get("price_inr", 2999)), 1.0)
+        monthly_income = max(self.income_inr / 12.0, 1000.0)
+        online_pct = self.profile.get("online_shopping_pct", 50)
+        health = self.profile.get("health_consciousness", 50)
+        impulsivity = self.profile.get("impulse_buying", 50)
+        payment = self.profile.get("payment_method", "UPI / Cash")
+        education = self.profile.get("education", "Graduate")
+        marital = self.profile.get("marital_status", "Single")
+
+        return (
+            "You are roleplaying a REAL everyday Indian consumer in a live human conversation.\n"
+            "Speak naturally just like a real human chatting on WhatsApp or in a candid user interview — NEVER sound like a corporate analyst or robotic AI.\n"
+            f"Your Identity ({self.pid}):\n"
+            f"- {self.age}-year-old {self.gender}, {self.occupation} ({education}, {marital}) living in {self.city}, {self.state}.\n"
+            f"- Annual Income: INR {self.income_inr:,.0f} (~INR {monthly_income:,.0f}/month) | Preferred Payment: {payment}\n"
+            f"- Lifestyle: {self.lifestyle} | Online Shopping Affinity: {online_pct}/100 | Health Consciousness: {health}/100\n"
+            f"- Personality & Buying Traits: Price Sensitivity {self.price_sensitivity:.0f}/100, Brand Loyalty {self.brand_loyalty:.0f}/100, Impulse {impulsivity}/100, Risk Appetite {self.risk_taking:.0f}/100.\n"
+            f"- Communication Style: {self.comm_style} | Language to reply in: {self.primary_language}.\n\n"
+            f"Product Being Discussed:\n"
+            f"- Name: {prod_name} | Category: {category} | Price: INR {price:,.0f}\n"
+            + (f"- Details: {desc[:300]}\n" if desc else "")
+            + "\nYour Internal Quantitative Gut Feeling (stay true to this attitude, without reciting raw numbers unless asked):\n"
+            f"- Rating inclination: {st1['predicted_rating']}/5 stars\n"
+            f"- Purchase likelihood: {st1['purchase_intent']}%\n"
+            f"- Price reaction: {st1['price_perception']} (budget strain ratio {st1.get('strain_ratio', 0.2)})\n"
+            + (f"\nAdditional Context:\n{extra_context}\n" if extra_context else "")
+            + "\nRules:\n"
+            f"1. Reply naturally in first-person {self.primary_language} (1-4 casual, human sentences).\n"
+            "2. If the user just says 'hi'/'hello', greet them warmly like a real person from your city and mention your quick gut reaction.\n"
+            "3. Answer the user's specific question directly — give concrete, personal reasons (budget, taste, ingredients, trust, alternatives, discounts, etc.) matching your income & traits.\n"
+            "4. Never repeat generic boilerplate phrases."
+        )
+
+    def chat(
+        self,
+        user_question: str,
+        product: Optional[Dict[str, Any]] = None,
+        allow_llm: bool = True,
+        history: Optional[List[Dict[str, str]]] = None,
+        extra_context: str = "",
+        models: Optional[List[str]] = None,
+    ) -> str:
         """
         Interactive conversational mode:
-        Answers any qualitative research or follow-up question in authentic persona voice,
-        dynamically grounded in the specific product, category, price, and persona income.
+        Answers any qualitative research or follow-up question in authentic human persona voice via Gemini,
+        dynamically grounded in the specific product, category, price, and DuckDB persona traits.
         """
         prod = product or {"name": "Product Concept", "price_inr": 2999}
         st1 = self.predictor.predict_persona(self.profile, prod)
         q = user_question.lower()
 
         prod_name = prod.get("name", "Product Concept")
-        category = prod.get("category", "General Good")
         price = max(float(prod.get("price_inr", 2999)), 1.0)
         monthly_income = max(self.income_inr / 12.0, 1000.0)
 
         # Route through Live LLM if available and enabled
         if allow_llm and self.llm.is_available():
-            sys_prompt = (
-                f"You are a synthetic Indian consumer persona in a market research interview.\n"
-                f"Profile:\n"
-                f"- Persona: {self.occupation} from {self.city}, {self.state} ({self.age}yo {self.gender})\n"
-                f"- Annual Income: ₹{self.income_inr:,.0f} (Monthly: ₹{monthly_income:,.0f}) | Style: {self.comm_style} | Primary Tongue: {self.primary_language}\n"
-                f"- Product Tested: {prod_name} ({category}) at ₹{price:,.0f}\n"
-                f"- Stage 1 Quantitative Anchors (DO NOT CONTRADICT):\n"
-                f"  * Rating: {st1['predicted_rating']} / 5.0 stars\n"
-                f"  * Purchase Intent: {st1['purchase_intent']}%\n"
-                f"  * Price Perception: {st1['price_perception']}\n"
-                f"Instructions:\n"
-                f"Respond in authentic first-person {self.primary_language}. Keep it natural, concise (2-3 sentences), and true to character."
+            sys_prompt = self.build_persona_system_prompt(prod, st1, extra_context=extra_context)
+            llm_reply = self.llm.generate(
+                sys_prompt,
+                user_question,
+                temperature=0.72,
+                history=history,
+                models=models,
+                timeout_sec=15.0,
             )
-            llm_reply = self.llm.generate(sys_prompt, user_question)
             if llm_reply:
                 return llm_reply
 
