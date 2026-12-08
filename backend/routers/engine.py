@@ -141,6 +141,12 @@ def _run_simulation_sync(engine_state: Any, req: SimulateRequest) -> Dict[str, A
         description=mapped_product["description"],
         key_specs=req.technical_specs,
         custom_price_points=custom_curve,
+        target_age_group=req.target_age_group,
+        target_age_min=req.target_age_min,
+        target_age_max=req.target_age_max,
+        randomize_cohort=req.randomize_cohort,
+        industry=req.industry,
+        sales_channels=mapped_product.get("sales_channels"),
     )
 
 

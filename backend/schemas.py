@@ -54,12 +54,18 @@ class SimulateRequest(BaseModel):
     business_context: Optional[BusinessContextInput] = None
     sample_size: int = Field(default=10000, ge=100, le=14700000)
     cohort_size: Optional[int] = Field(default=None, ge=1000, le=14700000)
+    target_age_group: str = Field(default="all", max_length=32)
+    target_age_min: Optional[int] = Field(default=None, ge=18, le=100)
+    target_age_max: Optional[int] = Field(default=None, ge=18, le=100)
+    randomize_cohort: bool = Field(default=True)
     persist_to_db: bool = Field(default=True)
 
     @model_validator(mode="after")
     def validate_price_bracket(self) -> "SimulateRequest":
         if self.price_min is not None and self.price_max is not None and self.price_min > self.price_max:
             raise ValueError("price_min cannot exceed price_max")
+        if self.target_age_min is not None and self.target_age_max is not None and self.target_age_min > self.target_age_max:
+            raise ValueError("target_age_min cannot exceed target_age_max")
         return self
 
 

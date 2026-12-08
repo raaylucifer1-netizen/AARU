@@ -18,7 +18,7 @@ from .consumer_economics import ConsumerEconomicsEngine
 from .continuous_learner import OnlineContinuousLearner
 from .focus_group import FocusGroupSimulator
 from .market_dynamics import MarketDynamicsEngine
-from .persona_retriever import PersonaRetriever
+from .persona_retriever import PersonaRetriever, resolve_age_bounds
 from .qualitative_agent import QualitativePersonaAgent
 from .stage1_predictor import Stage1Predictor
 from .web_intelligence import WebMarketIntelligence
@@ -279,20 +279,43 @@ class UniversalMarketSimulator:
         description: str = "",
         key_specs: Optional[Dict[str, Any]] = None,
         custom_price_points: Optional[List[float]] = None,
+        target_age_group: Optional[str] = "all",
+        target_age_min: Optional[int] = None,
+        target_age_max: Optional[int] = None,
+        randomize_cohort: bool = True,
+        industry: str = "",
+        sales_channels: Optional[List[str]] = None,
     ) -> Dict[str, Any]:
         t0 = time.time()
         price = max(float(price_inr or 1.0), 1.0)
+        min_age, max_age, age_label = resolve_age_bounds(
+            target_age_group=target_age_group,
+            min_age=target_age_min,
+            max_age=target_age_max,
+        )
+        run_seed = int(np.random.default_rng().integers(1, 2_000_000_000)) if randomize_cohort else 42
+
         product_dict = {
             "name": str(product_name or "Untitled Concept"),
             "category": str(category or "General"),
+            "industry": str(industry or ""),
             "price_inr": price,
             "novelty": str(novelty or "Incremental Upgrade"),
             "description": str(description or ""),
             "specs": key_specs or {},
+            "sales_channels": sales_channels or [],
+            "target_age_group": age_label,
+            "target_age_min": min_age,
+            "target_age_max": max_age,
         }
 
-        # Run live competitor web research concurrently or upfront before batch scoring so benchmark is shared
-        exemplars = self.retriever.get_exemplars()
+        # Run live competitor web research + age/seed-matched exemplars concurrently
+        exemplars = self.retriever.get_exemplars(
+            min_age=min_age,
+            max_age=max_age,
+            randomize=randomize_cohort,
+            seed=run_seed,
+        )
         exemplar_items = [(role, pers) for role, pers in exemplars.items() if pers]
         fg_sim = FocusGroupSimulator([pers for _, pers in exemplar_items], predictor=self.predictor)
 
@@ -347,7 +370,15 @@ class UniversalMarketSimulator:
         max_sens_rows = 4000
         model_params_count = 0
 
-        for df_chunk in self.retriever.iter_simulation_batches(cohort_size=self.sample_size, vectors_per_chunk=25):
+        for df_chunk in self.retriever.iter_simulation_batches(
+            cohort_size=self.sample_size,
+            vectors_per_chunk=25,
+            min_age=min_age,
+            max_age=max_age,
+            product_context=product_dict,
+            randomize=randomize_cohort,
+            seed=run_seed,
+        ):
             vec = self.predictor.predict_dataframe_vectorized(
                 df_chunk, product_dict, benchmark_info=benchmark_info
             )
@@ -625,6 +656,10 @@ class UniversalMarketSimulator:
         simulation_output = {
             "simulation_id": f"SIM-{int(time.time())}",
             "product": product_dict,
+            "target_age_group": age_label,
+            "target_age_range": [min_age, max_age],
+            "sampling_seed": run_seed,
+            "randomized_cohort": bool(randomize_cohort),
             "simulation_runtime_sec": total_time,
             "execution_time_seconds": total_time,
             "evaluated_sample_size": total_n,

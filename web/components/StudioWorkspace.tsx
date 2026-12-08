@@ -153,6 +153,16 @@ const COHORT_SCALE_TIERS = [
   },
 ] as const;
 
+const TARGET_AGE_GROUPS = [
+  { id: "all", label: "All Ages (18–65+)", tag: "Full India Pool", minAge: null, maxAge: null },
+  { id: "18-24", label: "18–24 · Gen-Z", tag: "Students & First Jobbers", minAge: 18, maxAge: 24 },
+  { id: "25-34", label: "25–34 · Young Adults", tag: "D2C & Quick-Commerce Core", minAge: 25, maxAge: 34 },
+  { id: "35-44", label: "35–44 · Prime Earners", tag: "Family & Household Decision", minAge: 35, maxAge: 44 },
+  { id: "45+", label: "45+ · Mature Buyers", tag: "High Savings & Wellness", minAge: 45, maxAge: null },
+  { id: "18-34", label: "18–34 · Youth Mass", tag: "Combined Youth Bracket", minAge: 18, maxAge: 34 },
+  { id: "25-44", label: "25–44 · Core Working", tag: "Prime Income Bracket", minAge: 25, maxAge: 44 },
+] as const;
+
 function estimateCohortDuration(count: number): { label: string; expectedSec: number } {
   const matched = COHORT_SCALE_TIERS.find((t) => t.value === count);
   if (matched) {
@@ -234,6 +244,7 @@ export default function StudioWorkspace({
     "Incremental Upgrade" | "Substantial Innovation" | "Breakthrough / Radical New Category"
   >("Substantial Innovation");
   const [description, setDescription] = useState("");
+  const [targetAgeGroup, setTargetAgeGroup] = useState<string>("all");
   const [sampleSize, setSampleSize] = useState("10000");
 
   const [simLoading, setSimLoading] = useState(false);
@@ -337,6 +348,7 @@ export default function StudioWorkspace({
     if (typeof specs.category === "string") setCategory(specs.category);
     if (specs.price_inr !== undefined) setPriceInr(String(specs.price_inr));
     if (typeof specs.description === "string") setDescription(specs.description);
+    if (typeof specs.target_age_group === "string") setTargetAgeGroup(specs.target_age_group);
   }
 
   function goToStep(nextStep: number) {
@@ -380,6 +392,7 @@ export default function StudioWorkspace({
       const parsedPrice = Math.max(1, Number(priceInr) || 499);
       const rawCohort = Number(sampleSize) || 10000;
       const clampedCohort = Math.min(14700000, Math.max(1000, Math.round(rawCohort)));
+      const ageCfg = TARGET_AGE_GROUPS.find((a) => a.id === targetAgeGroup) ?? TARGET_AGE_GROUPS[0];
       const res = await fetch("/api/engine/simulate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -393,6 +406,10 @@ export default function StudioWorkspace({
           description: description.trim(),
           cohort_size: clampedCohort,
           sample_size: clampedCohort,
+          target_age_group: ageCfg.id,
+          target_age_min: ageCfg.minAge,
+          target_age_max: ageCfg.maxAge,
+          randomize_cohort: true,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -416,6 +433,7 @@ export default function StudioWorkspace({
           price_inr: parsedPrice,
           novelty,
           description,
+          target_age_group: ageCfg.id,
         },
         pillar_outputs: data.result,
         status: "completed",
@@ -698,7 +716,11 @@ export default function StudioWorkspace({
             </span>
             <h2 className="mt-2 text-xl font-semibold tracking-tight text-white">{sim.title}</h2>
             <p className="text-xs text-[#8e8e98]">
-              {sampleEvaluatedFormatted} profiles evaluated from 1.47 Crore (14.7 Million) Indian Consumer Profiles &bull; Saved privately ({sim.created_at.slice(0, 10)})
+              {sampleEvaluatedFormatted} profiles evaluated from 1.47 Crore (14.7 Million) Indian Consumer Profiles &bull;{" "}
+              {String(res.target_age_group || "all") === "all"
+                ? "All Ages (18–65+)"
+                : `Target Age: ${String(res.target_age_group)}`}
+              {res.randomized_cohort !== false ? " • Fresh Random Match" : ""} &bull; Saved privately ({sim.created_at.slice(0, 10)})
             </p>
           </div>
           <button
@@ -1458,6 +1480,37 @@ export default function StudioWorkspace({
                     {novelty === lvl && <Sparkles className="mt-3 h-4 w-4 text-emerald-300" />}
                   </button>
                 ))}
+              </div>
+
+              <div className="mt-6">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-[#b5b5be]">
+                    Primary Target Age Group
+                  </span>
+                  <span className="text-[11px] text-emerald-300/90">
+                    Fresh randomized personas matched to age &amp; product every run
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  {TARGET_AGE_GROUPS.map((grp) => {
+                    const isPicked = targetAgeGroup === grp.id;
+                    return (
+                      <button
+                        key={grp.id}
+                        type="button"
+                        onClick={() => setTargetAgeGroup(grp.id)}
+                        className={`cursor-pointer rounded-xl border p-3 text-left transition ${
+                          isPicked
+                            ? "border-emerald-400 bg-emerald-500/12 text-white shadow-[0_0_0_1px_rgba(52,211,153,0.35)]"
+                            : "border-white/10 bg-[#121216] text-[#a2a2ac] hover:border-white/25"
+                        }`}
+                      >
+                        <div className="text-xs font-semibold text-white">{grp.label}</div>
+                        <div className="mt-0.5 text-[10px] text-[#8e8e98]">{grp.tag}</div>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           )}
