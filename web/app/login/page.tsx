@@ -123,12 +123,11 @@ function LoginForm() {
           href="https://aaru-india.vercel.app"
           className="inline-flex items-center gap-2.5 text-sm font-semibold tracking-tight text-white hover:opacity-85"
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/brand-logo.png?v=2"
-            alt="AARU India"
-            className="h-7 w-7 rounded-full object-cover ring-1 ring-white/20"
-          />
+          <svg viewBox="0 0 31.5 48.5" width="18" height="26" fill="none" aria-hidden="true">
+            <path d="M21.5 0 L21.5 19.5 L31.5 19.5 L31.5 29 L10 48.5 L10 28.5 L0.5 28.5 L0.5 18.5 Z" fill="#a8a8b2" />
+            <rect x="0.5" y="18.5" width="9" height="10" fill="#ffffff" />
+            <rect x="22" y="19.5" width="9.5" height="9.5" fill="#ffffff" />
+          </svg>
           <span>AARU INDIA</span>
         </Link>
 

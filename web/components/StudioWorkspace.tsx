@@ -1731,12 +1731,6 @@ export default function StudioWorkspace({
         >
           {sidebarExpanded && (
             <div className="flex min-w-0 items-center gap-2">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/brand-logo.png?v=2"
-                alt="AARU Studio"
-                className="h-6 w-6 shrink-0 rounded-full object-cover ring-1 ring-white/15"
-              />
               <span className="truncate text-sm font-semibold tracking-tight text-white">
                 AARU Studio
               </span>
