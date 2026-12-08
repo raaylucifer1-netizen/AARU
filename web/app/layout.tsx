@@ -5,6 +5,14 @@ export const metadata: Metadata = {
   title: "AARU India | Consumer Cognition Studio",
   description:
     "Private AI market intelligence workspace modeling 14.7 Million Indian consumer personas.",
+  icons: {
+    icon: [
+      { url: "/brand-logo.png?v=2", type: "image/png" },
+      { url: "/favicon.ico?v=2" },
+    ],
+    shortcut: "/favicon.ico?v=2",
+    apple: "/brand-logo.png?v=2",
+  },
 };
 
 export default function RootLayout({
