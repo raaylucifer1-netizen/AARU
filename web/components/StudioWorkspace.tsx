@@ -360,6 +360,12 @@ export default function StudioWorkspace({
   }, [userMenuOpen]);
 
   useEffect(() => {
+    if (!simError) return;
+    const t = window.setTimeout(() => setSimError(""), 3500);
+    return () => window.clearTimeout(t);
+  }, [simError]);
+
+  useEffect(() => {
     if (!simLoading) {
       setSimElapsedSec(0);
       return;
@@ -426,14 +432,45 @@ export default function StudioWorkspace({
     }
   }
 
+  function validateCurrentStep(): boolean {
+    if (stepIdx === 0 && !productName.trim()) {
+      setSimError("Enter a product or concept name first.");
+      return false;
+    }
+    if (stepIdx === 1 && (!brand.trim() || !industry.trim() || !category.trim())) {
+      setSimError("Enter a brand name and select sector & segment.");
+      return false;
+    }
+    if (stepIdx === 2 && !category.trim()) {
+      setSimError("Enter a product category label first.");
+      return false;
+    }
+    if (stepIdx === 3 && !(Number(priceInr) > 0)) {
+      setSimError("Enter a valid launch price greater than ₹0.");
+      return false;
+    }
+    if (stepIdx === 4 && (!novelty || !targetAgeGroup)) {
+      setSimError("Select innovation level and target age group.");
+      return false;
+    }
+    if (stepIdx === 5) {
+      if (!description.trim()) {
+        setSimError("Describe your product USP before running.");
+        return false;
+      }
+      if (Number(sampleSize) < 1000) {
+        setSimError("Cohort scale must be at least 1,000 profiles.");
+        return false;
+      }
+    }
+    setSimError("");
+    return true;
+  }
+
   function handleStepKeyDown(e: React.KeyboardEvent) {
     if (e.key === "Enter" && !e.shiftKey && stepIdx < totalSteps - 1) {
       e.preventDefault();
-      if (stepIdx === 0 && !productName.trim()) {
-        setSimError("Enter a product concept name first.");
-        return;
-      }
-      setSimError("");
+      if (!validateCurrentStep()) return;
       goToStep(stepIdx + 1);
     }
   }
@@ -1349,17 +1386,8 @@ export default function StudioWorkspace({
       : "inline-flex h-[30px] cursor-pointer items-center gap-1.5 rounded-[9px] border border-white/[0.06] bg-gradient-to-b from-white/[0.09] via-white/[0.05] to-white/[0.038] px-3 text-[11px] font-medium text-[#909093] transition hover:from-white/[0.14] hover:to-white/[0.07] hover:text-[#d4d4d8]";
 
     const handlePrimaryAdvance = () => {
-      if (stepIdx === 0) {
-        if (!productName.trim()) {
-          setSimError("Enter a product concept name first.");
-          return;
-        }
-        setSimError("");
-        goToStep(1);
-        return;
-      }
+      if (!validateCurrentStep()) return;
       if (stepIdx < totalSteps - 1) {
-        setSimError("");
         goToStep(stepIdx + 1);
         return;
       }
@@ -1430,14 +1458,12 @@ export default function StudioWorkspace({
             {stepHeading}
           </h2>
 
-          {simError && (
-            <div className="mx-auto mb-4 max-w-[640px] rounded-2xl border border-red-400/35 bg-red-950/75 px-4 py-2.5 text-left text-xs text-red-200 backdrop-blur-md">
-              {simError}
-            </div>
-          )}
-
           {/* FASTSHOT GLASS COMPOSER CARD */}
-          <div className={`${glassCardCls} text-left`}>
+          <div
+            className={`${glassCardCls} text-left ${
+              simError ? "ring-1 ring-red-400/75" : ""
+            }`}
+          >
             {/* Top Band: Active Step Input */}
             <div className="px-6 pt-5 pb-3">
               {stepIdx === 0 && (
@@ -1627,7 +1653,10 @@ export default function StudioWorkspace({
                   <textarea
                     rows={2}
                     value={description}
-                    onChange={(e) => setDescription(e.target.value)}
+                    onChange={(e) => {
+                      setDescription(e.target.value);
+                      if (simError) setSimError("");
+                    }}
                     placeholder="Describe your product USP (e.g. 15g plant protein, zero refined sugar)..."
                     className={`w-full resize-none bg-transparent text-[13.5px] leading-[1.4] outline-none ${
                       isLight
@@ -1676,6 +1705,12 @@ export default function StudioWorkspace({
                   </div>
                 </div>
               )}
+
+              {simError && (
+                <p className={`mt-2 text-xs font-medium ${isLight ? "text-red-600" : "text-red-400"}`}>
+                  &ldquo;{simError}&rdquo;
+                </p>
+              )}
             </div>
 
             {/* Bottom Toolbar Row (Fastshot style: 3 chips left + Model / Paperclip / Orange Send Circle right) */}
@@ -1708,27 +1743,23 @@ export default function StudioWorkspace({
               </div>
 
               <div className="ml-auto flex items-center gap-4">
-                <button
-                  type="button"
-                  onClick={() => goToStep(stepIdx < totalSteps - 1 ? stepIdx + 1 : 0)}
-                  className={`inline-flex cursor-pointer items-center gap-1.5 text-[11.5px] font-normal ${
-                    isLight ? "text-[#52525b] hover:text-[#111216]" : "text-[#98999C] hover:text-white"
+                <span
+                  className={`inline-flex items-center gap-1.5 text-[11.5px] font-normal select-none ${
+                    isLight ? "text-[#52525b]" : "text-[#98999C]"
                   }`}
                 >
                   <span>AARU Neural</span>
                   <ChevronDown className="h-2.5 w-2.5 opacity-80" />
-                </button>
+                </span>
 
-                <button
-                  type="button"
-                  onClick={() => goToStep(5)}
-                  title="Jump to USP & Cohort"
-                  className={`cursor-pointer transition-colors ${
-                    isLight ? "text-[#52525b] hover:text-[#111216]" : "text-[#A9AAAD] hover:text-white"
+                <span
+                  title="Attach context inside Step 6"
+                  className={`transition-colors ${
+                    isLight ? "text-[#52525b]" : "text-[#A9AAAD]"
                   }`}
                 >
                   <Paperclip className="h-[18px] w-[18px]" />
-                </button>
+                </span>
 
                 <button
                   type="button"
