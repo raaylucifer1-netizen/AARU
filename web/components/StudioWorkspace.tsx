@@ -261,6 +261,8 @@ export default function StudioWorkspace({
   const userMenuRef = useRef<HTMLDivElement | null>(null);
   const [toolsMenuOpen, setToolsMenuOpen] = useState(false);
   const toolsMenuRef = useRef<HTMLDivElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [docExtracting, setDocExtracting] = useState(false);
 
   useEffect(() => {
     if (!toolsMenuOpen) return;
@@ -489,13 +491,23 @@ export default function StudioWorkspace({
     }
   }
 
-  async function runMarketSimulation(e?: React.FormEvent) {
-    if (e) e.preventDefault();
+  async function runMarketSimulationWithSpecs(override?: {
+    product_name: string;
+    brand: string;
+    industry: string;
+    category: string;
+    price_inr: number;
+    novelty: "Incremental Upgrade" | "Substantial Innovation" | "Breakthrough / Radical New Category";
+    target_age_group: string;
+    description: string;
+    sample_size: number;
+  }) {
     if (!requireAuthOrPrompt("run a market simulation")) {
       setSimError("Please log in first to run a market simulation.");
       return;
     }
-    if (!productName.trim()) {
+    const pName = (override?.product_name ?? productName).trim();
+    if (!pName) {
       setSimError("Please provide a product name.");
       goToStep(0);
       return;
@@ -503,21 +515,28 @@ export default function StudioWorkspace({
     setSimError("");
     setSimLoading(true);
     try {
-      const parsedPrice = Math.max(1, Number(priceInr) || 499);
-      const rawCohort = Number(sampleSize) || 10000;
+      const parsedPrice = Math.max(1, Number(override?.price_inr ?? priceInr) || 499);
+      const rawCohort = Number(override?.sample_size ?? sampleSize) || 10000;
       const clampedCohort = Math.min(14700000, Math.max(1000, Math.round(rawCohort)));
-      const ageCfg = TARGET_AGE_GROUPS.find((a) => a.id === targetAgeGroup) ?? TARGET_AGE_GROUPS[0];
+      const ageId = override?.target_age_group ?? targetAgeGroup;
+      const ageCfg = TARGET_AGE_GROUPS.find((a) => a.id === ageId) ?? TARGET_AGE_GROUPS[0];
+      const indVal = override?.industry ?? industry;
+      const catVal = (override?.category ?? category).trim() || indVal;
+      const brandVal = (override?.brand ?? brand).trim() || "Brand";
+      const novVal = override?.novelty ?? novelty;
+      const descVal = (override?.description ?? description).trim();
+
       const res = await fetch("/api/engine/simulate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          product_name: productName.trim(),
-          brand: brand.trim() || "Brand",
-          industry,
-          category: category.trim() || industry,
+          product_name: pName,
+          brand: brandVal,
+          industry: indVal,
+          category: catVal,
           price_inr: parsedPrice,
-          novelty,
-          description: description.trim(),
+          novelty: novVal,
+          description: descVal,
           cohort_size: clampedCohort,
           sample_size: clampedCohort,
           target_age_group: ageCfg.id,
@@ -538,15 +557,15 @@ export default function StudioWorkspace({
       if (data.credits) setCredits(data.credits);
       const record: SimulationRecord = data.persisted_record || {
         id: data.simulation_id,
-        title: productName.trim(),
+        title: pName,
         product_specs: {
-          product_name: productName.trim(),
-          brand,
-          industry,
-          category,
+          product_name: pName,
+          brand: brandVal,
+          industry: indVal,
+          category: catVal,
           price_inr: parsedPrice,
-          novelty,
-          description,
+          novelty: novVal,
+          description: descVal,
           target_age_group: ageCfg.id,
         },
         pillar_outputs: data.result,
@@ -559,6 +578,56 @@ export default function StudioWorkspace({
       setSimError("Network error reaching Studio /api/engine/simulate. Refresh the page and retry.");
     } finally {
       setSimLoading(false);
+    }
+  }
+
+  async function runMarketSimulation(e?: React.FormEvent) {
+    if (e) e.preventDefault();
+    await runMarketSimulationWithSpecs();
+  }
+
+  async function handleDocumentUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    if (!requireAuthOrPrompt("upload a document and run a simulation")) {
+      setSimError("Please log in first to upload a document.");
+      return;
+    }
+
+    setSimError("");
+    setDocExtracting(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch("/api/engine/extract-document", {
+        method: "POST",
+        body: fd,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.extracted) {
+        setSimError(data.error || "Could not extract product details from file.");
+        return;
+      }
+      const ext = data.extracted;
+      setProductName(ext.product_name || "");
+      setBrand(ext.brand || "AARU Venture Lab");
+      if (INDUSTRIES.includes(ext.industry)) setIndustry(ext.industry);
+      setCategory(ext.category || ext.industry || "");
+      setPriceInr(String(ext.price_inr || 499));
+      setNovelty(ext.novelty || "Substantial Innovation");
+      setTargetAgeGroup(ext.target_age_group || "all");
+      setDescription(ext.description || "");
+      setSampleSize(String(ext.sample_size || 10000));
+      setStepIdx(5);
+
+      setDocExtracting(false);
+      await runMarketSimulationWithSpecs(ext);
+    } catch {
+      setSimError("Error uploading document. Please try again.");
+    } finally {
+      setDocExtracting(false);
     }
   }
 
@@ -1417,25 +1486,27 @@ export default function StudioWorkspace({
       "Describe the core USP & cohort scale.",
     ][stepIdx];
 
-    if (simLoading) {
+    if (simLoading || docExtracting) {
       return (
         <div className="mx-auto flex min-h-[calc(100vh-8.5rem)] w-full max-w-[708px] flex-col items-center justify-center py-6">
           <div className={`${glassCardCls} max-w-[460px] p-7 text-center`}>
             <p className={`text-sm font-medium ${isLight ? "text-[#111216]" : "text-white"}`}>
-              Running simulation...
+              {docExtracting ? "Extracting product details from document..." : "Running simulation..."}
             </p>
             <div className={`mt-4 h-1.5 w-full overflow-hidden rounded-full ${isLight ? "bg-black/10" : "bg-white/10"}`}>
               <div
                 className="h-full rounded-full transition-all duration-700"
                 style={{
-                  width: `${pctComplete}%`,
+                  width: `${docExtracting ? 22 : pctComplete}%`,
                   background: "linear-gradient(163deg, #FBBC94 0%, #F49D70 46%, #E88654 100%)",
                 }}
               />
             </div>
-            <p className={`mt-2.5 font-mono text-[11px] ${isLight ? "text-[#52525b]" : "text-[#98999C]"}`}>
-              {formatElapsedClock(simElapsedSec)}
-            </p>
+            {!docExtracting && (
+              <p className={`mt-2.5 font-mono text-[11px] ${isLight ? "text-[#52525b]" : "text-[#98999C]"}`}>
+                {formatElapsedClock(simElapsedSec)}
+              </p>
+            )}
           </div>
         </div>
       );
@@ -1820,23 +1891,24 @@ export default function StudioWorkspace({
               </div>
 
               <div className="ml-auto flex items-center gap-4">
-                <span
-                  className={`inline-flex items-center gap-1.5 text-[11.5px] font-normal select-none ${
-                    isLight ? "text-[#52525b]" : "text-[#98999C]"
-                  }`}
-                >
-                  <span>AARU Neural</span>
-                  <ChevronDown className="h-2.5 w-2.5 opacity-80" />
-                </span>
-
-                <span
-                  title="Attach context inside Step 6"
-                  className={`transition-colors ${
-                    isLight ? "text-[#52525b]" : "text-[#A9AAAD]"
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".pdf,.txt,.md,.csv,.json,application/pdf,text/plain"
+                  onChange={handleDocumentUpload}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  title="Upload PDF or TXT brief to auto-fill & run simulation"
+                  aria-label="Upload PDF or TXT file"
+                  className={`cursor-pointer transition-colors ${
+                    isLight ? "text-[#52525b] hover:text-[#111216]" : "text-[#A9AAAD] hover:text-white"
                   }`}
                 >
                   <Paperclip className="h-[18px] w-[18px]" />
-                </span>
+                </button>
 
                 <button
                   type="button"
@@ -1892,12 +1964,12 @@ export default function StudioWorkspace({
       : [];
 
     const glassCard = isLight
-      ? "rounded-[24px] bg-white/85 p-6 text-[#111216] backdrop-blur-[24px] shadow-[inset_0_0_0_1px_rgba(15,23,42,0.10),0_18px_48px_rgba(15,23,42,0.14)]"
-      : "rounded-[24px] bg-[rgba(41,41,43,0.92)] p-6 text-white backdrop-blur-[24px] shadow-[inset_0_0_0_1px_rgba(214,228,255,0.14),0_18px_48px_rgba(0,0,0,0.34)]";
+      ? "rounded-[24px] bg-[rgba(255,255,255,0.68)] p-6 text-[#0f172a] backdrop-blur-[24px] shadow-[inset_0_0_0_1px_rgba(15,23,42,0.08),0_18px_48px_rgba(15,23,42,0.12)]"
+      : "rounded-[24px] bg-[rgba(20,22,28,0.58)] p-6 text-white backdrop-blur-[24px] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12),0_18px_48px_rgba(0,0,0,0.28)]";
 
     const subBox = isLight
-      ? "rounded-2xl border border-black/[0.08] bg-black/[0.03] p-4"
-      : "rounded-2xl border border-white/[0.08] bg-[#141418]/90 p-4";
+      ? "rounded-2xl border border-black/[0.08] bg-white/55 p-4"
+      : "rounded-2xl border border-white/[0.10] bg-white/[0.06] p-4";
 
     return (
       <div className="mx-auto w-full max-w-4xl space-y-5 py-2">
@@ -2467,9 +2539,8 @@ export default function StudioWorkspace({
                     </Link>
 
                     {profile.system_role === "founder_admin" && isFounderEmail(profile.email) && (
-                      <Link
+                      <a
                         href="/admin"
-                        onClick={() => setUserMenuOpen(false)}
                         className={`flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-medium transition ${
                           isLight
                             ? "text-[#0f172a] hover:bg-black/[0.05]"
@@ -2478,7 +2549,7 @@ export default function StudioWorkspace({
                       >
                         <Shield className="h-3.5 w-3.5 text-[#F49D70]" />
                         <span>Founder Admin Vault</span>
-                      </Link>
+                      </a>
                     )}
 
                     <form action="/auth/signout" method="post">
@@ -2578,6 +2649,20 @@ export default function StudioWorkspace({
           </h1>
 
           <div className="flex items-center gap-2.5">
+            {isAuthenticated && isFounder && profile.system_role === "founder_admin" && (
+              <a
+                href="/admin"
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium backdrop-blur-md transition ${
+                  isLight
+                    ? "border-black/15 bg-white/80 text-[#0f172a] hover:bg-white"
+                    : "border-white/15 bg-white/[0.08] text-white hover:bg-white/[0.16]"
+                }`}
+              >
+                <Shield className="h-3.5 w-3.5 text-[#F49D70]" />
+                <span>Admin Vault</span>
+              </a>
+            )}
+
             <button
               type="button"
               onClick={toggleThemeMode}
@@ -2621,70 +2706,110 @@ export default function StudioWorkspace({
           {/* TOOL 2: LIVE SSE INTERVIEW */}
           {activeTool === "interview" && (
             <div className="mx-auto flex h-full max-w-3xl flex-col">
-              <div className="mb-4 grid grid-cols-1 gap-3 rounded-2xl border border-white/10 bg-[#0b0b0d] p-4 sm:grid-cols-3">
+              <div
+                className={`mb-4 grid grid-cols-1 gap-3 rounded-2xl border p-4 backdrop-blur-[22px] sm:grid-cols-3 ${
+                  isLight
+                    ? "border-black/[0.08] bg-[rgba(255,255,255,0.68)] text-[#0f172a]"
+                    : "border-white/[0.12] bg-[rgba(20,22,28,0.58)] text-white"
+                }`}
+              >
                 <div>
-                  <label className="mb-1 block text-[11px] text-[#8e8e98]">
+                  <label className={`mb-1 block text-[11px] ${isLight ? "text-[#475569]" : "text-white/65"}`}>
                     Persona ID (optional)
                   </label>
                   <input
                     value={chatPersonaId}
                     onChange={(e) => setChatPersonaId(e.target.value)}
                     placeholder="Auto-assign synthetic profile"
-                    className="w-full rounded-lg border border-white/10 bg-[#121216] px-3 py-2 text-xs text-white"
+                    className={`w-full rounded-lg border px-3 py-2 text-xs outline-none ${
+                      isLight
+                        ? "border-black/10 bg-white/75 text-[#0f172a] placeholder-[#64748b]"
+                        : "border-white/10 bg-white/[0.06] text-white placeholder-white/40"
+                    }`}
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[11px] text-[#8e8e98]">Product Concept</label>
+                  <label className={`mb-1 block text-[11px] ${isLight ? "text-[#475569]" : "text-white/65"}`}>Product Concept</label>
                   <input
                     value={chatProduct}
                     onChange={(e) => setChatProduct(e.target.value)}
-                    className="w-full rounded-lg border border-white/10 bg-[#121216] px-3 py-2 text-xs text-white"
+                    className={`w-full rounded-lg border px-3 py-2 text-xs outline-none ${
+                      isLight
+                        ? "border-black/10 bg-white/75 text-[#0f172a]"
+                        : "border-white/10 bg-white/[0.06] text-white"
+                    }`}
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[11px] text-[#8e8e98]">Price (INR)</label>
+                  <label className={`mb-1 block text-[11px] ${isLight ? "text-[#475569]" : "text-white/65"}`}>Price (INR)</label>
                   <input
                     type="number"
                     value={chatPrice}
                     onChange={(e) => setChatPrice(e.target.value)}
-                    className="w-full rounded-lg border border-white/10 bg-[#121216] px-3 py-2 text-xs text-white"
+                    className={`w-full rounded-lg border px-3 py-2 text-xs outline-none ${
+                      isLight
+                        ? "border-black/10 bg-white/75 text-[#0f172a]"
+                        : "border-white/10 bg-white/[0.06] text-white"
+                    }`}
                   />
                 </div>
               </div>
 
               {chatAnchor && (
                 <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
-                  <span className="rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3 py-1 text-emerald-300">
+                  <span className="rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3 py-1 text-emerald-300 backdrop-blur-md">
                     Persona: {String(chatAnchor.persona_id || "Synthetic")}
                   </span>
-                  <span className="rounded-full border border-white/10 bg-[#0b0b0d] px-3 py-1 text-[#c5c5ce]">
+                  <span
+                    className={`rounded-full border px-3 py-1 backdrop-blur-md ${
+                      isLight
+                        ? "border-black/10 bg-white/70 text-[#0f172a]"
+                        : "border-white/12 bg-[rgba(20,22,28,0.58)] text-white/85"
+                    }`}
+                  >
                     Rating: {String((chatAnchor.stage_1 as Record<string, unknown>)?.predicted_rating ?? "—")}/5
                   </span>
-                  <span className="rounded-full border border-white/10 bg-[#0b0b0d] px-3 py-1 text-[#c5c5ce]">
+                  <span
+                    className={`rounded-full border px-3 py-1 backdrop-blur-md ${
+                      isLight
+                        ? "border-black/10 bg-white/70 text-[#0f172a]"
+                        : "border-white/12 bg-[rgba(20,22,28,0.58)] text-white/85"
+                    }`}
+                  >
                     Intent: {String((chatAnchor.stage_1 as Record<string, unknown>)?.purchase_intent ?? "—")}%
                   </span>
                 </div>
               )}
 
               {chatError && (
-                <div className="mb-3 rounded-xl border border-red-400/30 bg-red-500/10 px-3.5 py-2 text-xs text-red-300">
+                <div className="mb-3 rounded-xl border border-red-400/30 bg-red-500/15 px-3.5 py-2 text-xs text-red-200 backdrop-blur-md">
                   {chatError}
                 </div>
               )}
 
-              <div className="flex-1 space-y-3 overflow-y-auto rounded-2xl border border-white/10 bg-[#09090b] p-4">
+              <div
+                className={`flex-1 space-y-3 overflow-y-auto rounded-2xl border p-4 backdrop-blur-[22px] ${
+                  isLight
+                    ? "border-black/[0.08] bg-[rgba(255,255,255,0.65)] text-[#0f172a]"
+                    : "border-white/[0.12] bg-[rgba(20,22,28,0.56)] text-white"
+                }`}
+              >
                 {chatMessages.length === 0 && (
-                  <p className="text-sm text-[#8e8e98]">
+                  <p className={`text-sm ${isLight ? "text-[#475569]" : "text-white/65"}`}>
                     Ask any question below to interview a real 1.47Cr synthetic Indian consumer with token-by-token SSE streaming.
                   </p>
                 )}
                 {chatMessages.map((m, idx) => (
                   <div
                     key={idx}
-                    className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+                    className={`max-w-[85%] rounded-2xl border px-4 py-3 text-sm leading-relaxed backdrop-blur-md ${
                       m.role === "user"
-                        ? "ml-auto border border-white/15 bg-[#1b1b22] text-white"
-                        : "mr-auto border border-white/10 bg-[#0f0f13] text-[#e5e5ec]"
+                        ? isLight
+                          ? "ml-auto border-black/10 bg-[#0f172a] text-white"
+                          : "ml-auto border-white/15 bg-white/[0.14] text-white"
+                        : isLight
+                        ? "mr-auto border-black/10 bg-white/80 text-[#0f172a]"
+                        : "mr-auto border-white/10 bg-white/[0.07] text-white/90"
                     }`}
                   >
                     {m.content || (chatStreaming && m.role === "assistant" ? "..." : "")}
@@ -2698,7 +2823,11 @@ export default function StudioWorkspace({
                   value={chatQuestion}
                   onChange={(e) => setChatQuestion(e.target.value)}
                   placeholder="How does this compare to what you currently buy every month?"
-                  className="flex-1 rounded-xl border border-white/15 bg-[#0b0b0d] px-4 py-3 text-sm text-white outline-none focus:border-white/35"
+                  className={`flex-1 rounded-xl border px-4 py-3 text-sm outline-none backdrop-blur-[20px] ${
+                    isLight
+                      ? "border-black/10 bg-[rgba(255,255,255,0.75)] text-[#0f172a] placeholder-[#64748b]"
+                      : "border-white/15 bg-[rgba(20,22,28,0.62)] text-white placeholder-white/45 focus:border-white/35"
+                  }`}
                 />
                 <button
                   type="submit"
@@ -2717,11 +2846,15 @@ export default function StudioWorkspace({
             <div className="mx-auto max-w-4xl space-y-5">
               <form
                 onSubmit={runFocusGroup}
-                className="space-y-4 rounded-2xl border border-white/10 bg-[#0b0b0d] p-5"
+                className={`space-y-4 rounded-2xl border p-5 backdrop-blur-[22px] ${
+                  isLight
+                    ? "border-black/[0.08] bg-[rgba(255,255,255,0.68)] text-[#0f172a]"
+                    : "border-white/[0.12] bg-[rgba(20,22,28,0.58)] text-white"
+                }`}
               >
-                <h2 className="text-lg font-semibold text-white">Synthetic Focus Group Lab</h2>
+                <h2 className="text-lg font-semibold">Synthetic Focus Group Lab</h2>
                 {fgError && (
-                  <div className="rounded-xl border border-red-400/30 bg-red-500/10 px-3.5 py-2 text-xs text-red-300">
+                  <div className="rounded-xl border border-red-400/30 bg-red-500/15 px-3.5 py-2 text-xs text-red-200">
                     {fgError}
                   </div>
                 )}
@@ -2730,21 +2863,33 @@ export default function StudioWorkspace({
                     value={fgProduct}
                     onChange={(e) => setFgProduct(e.target.value)}
                     placeholder="Product title"
-                    className="rounded-xl border border-white/15 bg-[#121216] px-4 py-2.5 text-sm text-white"
+                    className={`rounded-xl border px-4 py-2.5 text-sm outline-none ${
+                      isLight
+                        ? "border-black/10 bg-white/75 text-[#0f172a]"
+                        : "border-white/12 bg-white/[0.06] text-white"
+                    }`}
                   />
                   <input
                     type="number"
                     value={fgPrice}
                     onChange={(e) => setFgPrice(e.target.value)}
                     placeholder="Price INR"
-                    className="rounded-xl border border-white/15 bg-[#121216] px-4 py-2.5 text-sm text-white"
+                    className={`rounded-xl border px-4 py-2.5 text-sm outline-none ${
+                      isLight
+                        ? "border-black/10 bg-white/75 text-[#0f172a]"
+                        : "border-white/12 bg-white/[0.06] text-white"
+                    }`}
                   />
                 </div>
                 <input
                   value={fgTopic}
                   onChange={(e) => setFgTopic(e.target.value)}
                   placeholder="Moderator discussion prompt"
-                  className="w-full rounded-xl border border-white/15 bg-[#121216] px-4 py-2.5 text-sm text-white"
+                  className={`w-full rounded-xl border px-4 py-2.5 text-sm outline-none ${
+                    isLight
+                      ? "border-black/10 bg-white/75 text-[#0f172a]"
+                      : "border-white/12 bg-white/[0.06] text-white"
+                  }`}
                 />
                 <button
                   type="submit"
@@ -2758,21 +2903,29 @@ export default function StudioWorkspace({
               {selectedFocus && (
                 <div className="space-y-4">
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                    <div className="rounded-2xl border border-emerald-400/20 bg-[#0b0b0d] p-5">
-                      <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-emerald-300">
+                    <div
+                      className={`rounded-2xl border border-emerald-400/25 p-5 backdrop-blur-[22px] ${
+                        isLight ? "bg-[rgba(255,255,255,0.68)] text-[#0f172a]" : "bg-[rgba(20,22,28,0.58)] text-white"
+                      }`}
+                    >
+                      <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-emerald-400">
                         Key Consensus Findings
                       </h3>
-                      <ul className="list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-[#d4d4dc]">
+                      <ul className={`list-disc space-y-1.5 pl-4 text-xs leading-relaxed ${isLight ? "text-[#334155]" : "text-[#d4d4dc]"}`}>
                         {((selectedFocus.summary?.consensus as unknown[]) || []).map((item, idx) => (
                           <li key={idx}>{String(item)}</li>
                         ))}
                       </ul>
                     </div>
-                    <div className="rounded-2xl border border-amber-400/20 bg-[#0b0b0d] p-5">
-                      <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-amber-300">
+                    <div
+                      className={`rounded-2xl border border-amber-400/25 p-5 backdrop-blur-[22px] ${
+                        isLight ? "bg-[rgba(255,255,255,0.68)] text-[#0f172a]" : "bg-[rgba(20,22,28,0.58)] text-white"
+                      }`}
+                    >
+                      <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-amber-400">
                         Points of Divergence
                       </h3>
-                      <ul className="list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-[#d4d4dc]">
+                      <ul className={`list-disc space-y-1.5 pl-4 text-xs leading-relaxed ${isLight ? "text-[#334155]" : "text-[#d4d4dc]"}`}>
                         {((selectedFocus.summary?.divergence as unknown[]) || []).map((item, idx) => (
                           <li key={idx}>{String(item)}</li>
                         ))}
@@ -2780,17 +2933,30 @@ export default function StudioWorkspace({
                     </div>
                   </div>
 
-                  <div className="space-y-3 rounded-2xl border border-white/10 bg-[#0b0b0d] p-5">
-                    <h3 className="text-sm font-semibold text-white">Moderated Panel Transcript</h3>
+                  <div
+                    className={`space-y-3 rounded-2xl border p-5 backdrop-blur-[22px] ${
+                      isLight
+                        ? "border-black/[0.08] bg-[rgba(255,255,255,0.68)] text-[#0f172a]"
+                        : "border-white/[0.12] bg-[rgba(20,22,28,0.58)] text-white"
+                    }`}
+                  >
+                    <h3 className="text-sm font-semibold">Moderated Panel Transcript</h3>
                     {(selectedFocus.transcript || []).map((entry, idx) => (
-                      <div key={idx} className="rounded-xl border border-white/10 bg-[#121216] p-3.5 text-xs">
-                        <div className="mb-1 flex items-center justify-between text-[#8e8e98]">
-                          <span className="font-semibold text-white">
+                      <div
+                        key={idx}
+                        className={`rounded-xl border p-3.5 text-xs ${
+                          isLight
+                            ? "border-black/[0.08] bg-white/65"
+                            : "border-white/10 bg-white/[0.06]"
+                        }`}
+                      >
+                        <div className={`mb-1 flex items-center justify-between ${isLight ? "text-[#64748b]" : "text-white/60"}`}>
+                          <span className={`font-semibold ${isLight ? "text-[#0f172a]" : "text-white"}`}>
                             {String(entry.speaker ?? entry.persona_id ?? `Round ${idx + 1}`)}
                           </span>
                           <span>Round {String(entry.round ?? idx + 1)}</span>
                         </div>
-                        <p className="leading-relaxed text-[#d0d0d8]">
+                        <p className={`leading-relaxed ${isLight ? "text-[#334155]" : "text-white/85"}`}>
                           {String(entry.statement ?? entry.response ?? "Response recorded.")}
                         </p>
                       </div>
@@ -2806,13 +2972,17 @@ export default function StudioWorkspace({
             <div className="mx-auto max-w-5xl space-y-5">
               <form
                 onSubmit={queryPersonas}
-                className="rounded-2xl border border-white/10 bg-[#0b0b0d] p-5"
+                className={`rounded-2xl border p-5 backdrop-blur-[22px] ${
+                  isLight
+                    ? "border-black/[0.08] bg-[rgba(255,255,255,0.68)] text-[#0f172a]"
+                    : "border-white/[0.12] bg-[rgba(20,22,28,0.58)] text-white"
+                }`}
               >
-                <h2 className="mb-3 text-lg font-semibold text-white">
+                <h2 className="mb-3 text-lg font-semibold">
                   1.47Cr DuckDB Consumer Cohort Query
                 </h2>
                 {dbError && (
-                  <div className="mb-3 rounded-xl border border-red-400/30 bg-red-500/10 px-3.5 py-2 text-xs text-red-300">
+                  <div className="mb-3 rounded-xl border border-red-400/30 bg-red-500/15 px-3.5 py-2 text-xs text-red-200">
                     {dbError}
                   </div>
                 )}
@@ -2821,18 +2991,30 @@ export default function StudioWorkspace({
                     value={dbCity}
                     onChange={(e) => setDbCity(e.target.value)}
                     placeholder="City (e.g. Bengaluru)"
-                    className="rounded-xl border border-white/15 bg-[#121216] px-3.5 py-2 text-sm text-white"
+                    className={`rounded-xl border px-3.5 py-2 text-sm outline-none ${
+                      isLight
+                        ? "border-black/10 bg-white/75 text-[#0f172a]"
+                        : "border-white/12 bg-white/[0.06] text-white"
+                    }`}
                   />
                   <input
                     value={dbOcc}
                     onChange={(e) => setDbOcc(e.target.value)}
                     placeholder="Occupation"
-                    className="rounded-xl border border-white/15 bg-[#121216] px-3.5 py-2 text-sm text-white"
+                    className={`rounded-xl border px-3.5 py-2 text-sm outline-none ${
+                      isLight
+                        ? "border-black/10 bg-white/75 text-[#0f172a]"
+                        : "border-white/12 bg-white/[0.06] text-white"
+                    }`}
                   />
                   <select
                     value={dbGender}
                     onChange={(e) => setDbGender(e.target.value)}
-                    className="rounded-xl border border-white/15 bg-[#121216] px-3.5 py-2 text-sm text-white"
+                    className={`rounded-xl border px-3.5 py-2 text-sm outline-none ${
+                      isLight
+                        ? "border-black/10 bg-white/75 text-[#0f172a]"
+                        : "border-white/12 bg-white/[0.06] text-white"
+                    }`}
                   >
                     <option value="">All Genders</option>
                     <option value="Female">Female</option>
@@ -2849,7 +3031,13 @@ export default function StudioWorkspace({
               </form>
 
               {dbRows.length > 0 && (
-                <div className="overflow-x-auto rounded-2xl border border-white/10 bg-[#0b0b0d] p-4">
+                <div
+                  className={`overflow-x-auto rounded-2xl border p-4 backdrop-blur-[22px] ${
+                    isLight
+                      ? "border-black/[0.08] bg-[rgba(255,255,255,0.68)] text-[#0f172a]"
+                      : "border-white/[0.12] bg-[rgba(20,22,28,0.58)] text-white"
+                  }`}
+                >
                   <table className="w-full text-left text-xs">
                     <thead className="border-b border-white/10 text-[11px] uppercase text-[#8e8e98]">
                       <tr>

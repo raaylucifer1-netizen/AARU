@@ -332,39 +332,8 @@ export default function AdminClient({
               />
             </svg>
             <span className="text-[22px] leading-none font-[450] tracking-[-0.02em] text-white sm:text-[26px]">
-              AARU Admin
+              AARU
             </span>
-          </div>
-        </Animate>
-
-        {/* Center Nav Pill (Desktop) */}
-        <Animate delay={100} direction="down" className="hidden lg:block">
-          <div className="flex h-[52px] items-center gap-[30px] rounded-[11px] bg-[rgba(10,7,7,0.35)] px-6 backdrop-blur-[17px]">
-            <a
-              href="#overview"
-              className="flex items-center gap-[5px] text-[14px] leading-[14px] font-[450] text-white/80 transition-colors hover:text-white"
-            >
-              <span>Telemetry</span>
-              <ChevronDown className="h-[10px] w-[10px] opacity-80" />
-            </a>
-            <a
-              href="#engine"
-              className="cursor-pointer text-[14px] leading-[14px] font-[450] text-white/80 transition-colors hover:text-white"
-            >
-              Neural Net
-            </a>
-            <a
-              href="#directory"
-              className="cursor-pointer text-[14px] leading-[14px] font-[450] text-white/80 transition-colors hover:text-white"
-            >
-              Directory
-            </a>
-            <a
-              href="#audit"
-              className="cursor-pointer text-[14px] leading-[14px] font-[450] text-white/80 transition-colors hover:text-white"
-            >
-              Audit Log
-            </a>
           </div>
         </Animate>
 
@@ -514,15 +483,9 @@ export default function AdminClient({
             </Animate>
 
             <Animate delay={300} direction="up">
-              <h1 className="mb-5 text-[36px] leading-[0.95] font-normal text-white sm:mb-8 sm:text-[52px] md:text-[64px] lg:text-[72px]">
-                Elevate platform intelligence &amp; control
+              <h1 className="text-[36px] leading-[0.95] font-normal text-white sm:text-[52px] md:text-[64px] lg:text-[72px]">
+                ADMIN Dashboard
               </h1>
-            </Animate>
-
-            <Animate delay={450} direction="up">
-              <p className="max-w-[390px] text-[16px] leading-[1.3] font-[450] text-white/80 sm:text-[18px] md:text-[20px]">
-                Real-time user governance, subscription tiers, and neural engine telemetry built for AARU founders
-              </p>
             </Animate>
           </div>
 
