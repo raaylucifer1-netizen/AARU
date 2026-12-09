@@ -1,5 +1,5 @@
-import { redirect } from "next/navigation";
 import StudioWorkspace from "@/components/StudioWorkspace";
+import { isFounderEmail } from "@/lib/plans";
 import type {
   EngineToolId,
   FocusGroupRecord,
@@ -23,10 +23,6 @@ export default async function StudioRootPage({
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) {
-    redirect("/login");
-  }
-
   const sp = await searchParams;
   const navParam = typeof sp.nav === "string" ? sp.nav : "adoption";
   const toolMap: Record<string, EngineToolId> = {
@@ -41,6 +37,38 @@ export default async function StudioRootPage({
   const initialTool: EngineToolId = toolMap[navParam] || "adoption";
   const prefillCategory = typeof sp.category === "string" ? sp.category : "";
   const prefillSub = typeof sp.sub === "string" ? sp.sub : "";
+
+  if (!user) {
+    const guestProfile: ProfileRow = {
+      id: "guest",
+      email: "",
+      full_name: "Guest",
+      avatar_url: null,
+      company_name: null,
+      role_title: null,
+      target_industry: null,
+      system_role: "user",
+      is_suspended: false,
+    };
+    return (
+      <StudioWorkspace
+        isAuthenticated={false}
+        profile={guestProfile}
+        subscription={{ plan_tier: "free", status: "active", provider: "manual" }}
+        initialCredits={{
+          simulations_remaining: 2,
+          interviews_remaining: 10,
+          focus_groups_remaining: 1,
+        }}
+        initialSimulations={[]}
+        initialInterviews={[]}
+        initialFocusGroups={[]}
+        initialTool={initialTool}
+        prefillCategory={prefillCategory}
+        prefillSub={prefillSub}
+      />
+    );
+  }
 
   const [
     { data: profileRow },
@@ -97,14 +125,23 @@ export default async function StudioRootPage({
     provider: "manual",
   };
 
-  const credits: UsageCreditsRow = creditRow || {
-    simulations_remaining: 2,
-    interviews_remaining: 10,
-    focus_groups_remaining: 1,
-  };
+  const isFounder = isFounderEmail(profile.email || user.email);
+
+  const credits: UsageCreditsRow = isFounder
+    ? {
+        simulations_remaining: 999999,
+        interviews_remaining: 999999,
+        focus_groups_remaining: 999999,
+      }
+    : creditRow || {
+        simulations_remaining: 2,
+        interviews_remaining: 10,
+        focus_groups_remaining: 1,
+      };
 
   return (
     <StudioWorkspace
+      isAuthenticated={true}
       profile={profile}
       subscription={subscription}
       initialCredits={credits}

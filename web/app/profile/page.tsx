@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import ProfileClient from "@/components/ProfileClient";
 import { FOUNDER_VAULT_COOKIE, verifyVaultToken } from "@/lib/founderCrypto";
+import { isFounderEmail } from "@/lib/plans";
 import type { ProfileRow, SubscriptionRow, UsageCreditsRow } from "@/lib/types";
 import { createClient, createServiceRoleClient } from "@/utils/supabase/server";
 
@@ -54,7 +55,11 @@ export default async function ProfilePage() {
   };
 
   let founderVault: { hasPassword: boolean; unlocked: boolean } | null = null;
-  if (profile.system_role === "founder_admin" && !profile.is_suspended) {
+  if (
+    profile.system_role === "founder_admin" &&
+    !profile.is_suspended &&
+    isFounderEmail(profile.email || user.email)
+  ) {
     try {
       const admin = createServiceRoleClient();
       const { data: cred } = await admin

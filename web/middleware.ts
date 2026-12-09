@@ -1,5 +1,6 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { isFounderEmail } from "@/lib/plans";
 
 const PUBLIC_PATHS = ["/login", "/auth/callback", "/auth/signout", "/privacy", "/terms"];
 
@@ -52,11 +53,16 @@ export async function middleware(request: NextRequest) {
     if (pathname.startsWith("/api/admin")) {
       const { data: prof } = await supabase
         .from("profiles")
-        .select("system_role, is_suspended")
+        .select("email, system_role, is_suspended")
         .eq("id", userId)
         .maybeSingle();
 
-      if (!prof || prof.system_role !== "founder_admin" || prof.is_suspended) {
+      if (
+        !prof ||
+        prof.system_role !== "founder_admin" ||
+        prof.is_suspended ||
+        !isFounderEmail(prof.email)
+      ) {
         return NextResponse.json(
           { error: "Forbidden: Founder Admin clearance required." },
           { status: 403 }
@@ -67,9 +73,9 @@ export async function middleware(request: NextRequest) {
     return supabaseResponse;
   }
 
-  const isPublic = PUBLIC_PATHS.some(
-    (p) => pathname === p || pathname.startsWith(`${p}/`)
-  );
+  const isPublic =
+    pathname === "/" ||
+    PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
   if (pathname === "/login" && isAuthenticated) {
     const homeUrl = request.nextUrl.clone();
@@ -89,11 +95,16 @@ export async function middleware(request: NextRequest) {
   if (isAuthenticated && userId && (pathname === "/admin" || pathname.startsWith("/admin/"))) {
     const { data: prof } = await supabase
       .from("profiles")
-      .select("system_role, is_suspended")
+      .select("email, system_role, is_suspended")
       .eq("id", userId)
       .maybeSingle();
 
-    if (!prof || prof.system_role !== "founder_admin" || prof.is_suspended) {
+    if (
+      !prof ||
+      prof.system_role !== "founder_admin" ||
+      prof.is_suspended ||
+      !isFounderEmail(prof.email)
+    ) {
       const studioUrl = request.nextUrl.clone();
       studioUrl.pathname = "/";
       studioUrl.search = "";

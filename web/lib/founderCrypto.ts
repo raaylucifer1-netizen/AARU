@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { isFounderEmail } from "@/lib/plans";
 import { getServerEnv } from "@/lib/server-env";
 import { createClient, createServiceRoleClient } from "@/utils/supabase/server";
 
@@ -164,7 +165,12 @@ export async function verifyFounderGate1(): Promise<{
     .eq("id", user.id)
     .maybeSingle();
 
-  if (!profile || profile.system_role !== "founder_admin" || profile.is_suspended) {
+  if (
+    !profile ||
+    profile.system_role !== "founder_admin" ||
+    profile.is_suspended ||
+    !isFounderEmail(profile.email || user.email)
+  ) {
     return {
       errorResponse: NextResponse.json(
         { error: "Forbidden: Founder Admin clearance required." },

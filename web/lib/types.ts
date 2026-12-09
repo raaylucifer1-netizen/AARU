@@ -19,7 +19,7 @@ export interface ProfileRow {
 }
 
 export interface SubscriptionRow {
-  plan_tier: "free" | "founder_pro" | "enterprise";
+  plan_tier: "free" | "pro" | "business" | "enterprise" | "founder_pro";
   status: "active" | "past_due" | "canceled";
   provider?: string;
   current_period_end?: string;

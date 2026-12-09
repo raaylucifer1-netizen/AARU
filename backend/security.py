@@ -481,11 +481,21 @@ async def require_authenticated_user(
     return user
 
 
+FOUNDER_EMAILS = frozenset({
+    "raaylucifer1@gmail.com",
+    "kumarikashish627@gmail.com",
+})
+
+
 async def require_founder_admin(
     user: AuthenticatedUser = Depends(require_authenticated_user),
 ) -> AuthenticatedUser:
-    """Strictly require database-verified founder_admin role (never trusts client claims/user_metadata)."""
-    if user.system_role != "founder_admin" or user.is_suspended:
+    """Strictly require database-verified founder_admin role AND explicit founder email allowlist."""
+    if (
+        user.system_role != "founder_admin"
+        or user.is_suspended
+        or user.email.strip().lower() not in FOUNDER_EMAILS
+    ):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Founders Admin privileges required.",

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getFastApiConfig } from "@/lib/server-env";
+import { isFounderEmail } from "@/lib/plans";
 import { createClient } from "@/utils/supabase/server";
 
 export type CreditColumn =
@@ -65,13 +66,21 @@ export async function authorizeEngineRequest(
     .eq("user_id", user.id)
     .maybeSingle();
 
-  const credits = {
-    simulations_remaining: creditRow?.simulations_remaining ?? 2,
-    interviews_remaining: creditRow?.interviews_remaining ?? 10,
-    focus_groups_remaining: creditRow?.focus_groups_remaining ?? 1,
-  };
+  const isFounder = isFounderEmail(user.email);
 
-  if (requiredCreditColumn && credits[requiredCreditColumn] <= 0) {
+  const credits = isFounder
+    ? {
+        simulations_remaining: 999999,
+        interviews_remaining: 999999,
+        focus_groups_remaining: 999999,
+      }
+    : {
+        simulations_remaining: creditRow?.simulations_remaining ?? 2,
+        interviews_remaining: creditRow?.interviews_remaining ?? 10,
+        focus_groups_remaining: creditRow?.focus_groups_remaining ?? 1,
+      };
+
+  if (!isFounder && requiredCreditColumn && credits[requiredCreditColumn] <= 0) {
     return {
       errorResponse: NextResponse.json(
         {

@@ -479,7 +479,8 @@ export default function AdminClient({
             >
               <option value="all">All Plans</option>
               <option value="free">Free</option>
-              <option value="founder_pro">Founder Pro</option>
+              <option value="pro">Pro</option>
+              <option value="business">Business</option>
               <option value="enterprise">Enterprise</option>
             </select>
 
@@ -513,17 +514,27 @@ export default function AdminClient({
               <tbody className="divide-y divide-white/10">
                 {users.map((u) => {
                   const isSelf = u.user_id === founderId;
+                  const isWhitelistedFounder =
+                    u.email.toLowerCase() === "raaylucifer1@gmail.com" ||
+                    u.email.toLowerCase() === "kumarikashish627@gmail.com";
                   return (
                     <tr key={u.user_id} className="hover:bg-white/[0.02]">
                       <td className="py-3 pr-3">
-                        <div className="font-semibold text-white">{u.email}</div>
+                        <div className="flex items-center gap-2 font-semibold text-white">
+                          <span>{u.email}</span>
+                          {isWhitelistedFounder && (
+                            <span className="rounded-full border border-[#D4AF37]/50 bg-[#D4AF37]/15 px-2 py-0.5 font-mono text-[9px] text-[#f3d97d]">
+                              FOUNDER UNLIMITED
+                            </span>
+                          )}
+                        </div>
                         <div className="text-[11px] text-[#8e8e98]">
                           {u.full_name || "—"} {u.company_name ? `• ${u.company_name}` : ""}
                         </div>
                       </td>
                       <td className="py-3 pr-3">
                         <select
-                          disabled={isSelf}
+                          disabled={isSelf || !isWhitelistedFounder}
                           value={u.system_role}
                           onChange={(e) =>
                             moderateUser(u.user_id, { system_role: e.target.value })
@@ -531,7 +542,9 @@ export default function AdminClient({
                           className="rounded-lg border border-[#D4AF37]/25 bg-[#110f0a] px-2 py-1 text-[11px] text-white disabled:opacity-60"
                         >
                           <option value="user">user</option>
-                          <option value="founder_admin">founder_admin</option>
+                          {isWhitelistedFounder && (
+                            <option value="founder_admin">founder_admin</option>
+                          )}
                         </select>
                         <div
                           className={`mt-1 font-mono text-[10px] ${
@@ -542,21 +555,29 @@ export default function AdminClient({
                         </div>
                       </td>
                       <td className="py-3 pr-3">
-                        <select
-                          value={u.plan_tier}
-                          onChange={(e) =>
-                            moderateUser(u.user_id, { plan_tier: e.target.value })
-                          }
-                          className="rounded-lg border border-[#D4AF37]/25 bg-[#110f0a] px-2 py-1 text-xs text-white"
-                        >
-                          <option value="free">free</option>
-                          <option value="founder_pro">founder_pro</option>
-                          <option value="enterprise">enterprise</option>
-                        </select>
+                        {isWhitelistedFounder ? (
+                          <span className="inline-block rounded-lg border border-[#D4AF37]/30 bg-[#1a150b] px-2.5 py-1 font-mono text-[11px] text-[#f3d97d]">
+                            Bypassed (Unlimited)
+                          </span>
+                        ) : (
+                          <select
+                            value={u.plan_tier === "founder_pro" ? "pro" : u.plan_tier}
+                            onChange={(e) =>
+                              moderateUser(u.user_id, { plan_tier: e.target.value })
+                            }
+                            className="rounded-lg border border-[#D4AF37]/25 bg-[#110f0a] px-2 py-1 text-xs text-white"
+                          >
+                            <option value="free">Free (2 sim)</option>
+                            <option value="pro">Pro (25 sim)</option>
+                            <option value="business">Business (100 sim)</option>
+                            <option value="enterprise">Enterprise (500 sim)</option>
+                          </select>
+                        )}
                       </td>
                       <td className="py-3 pr-3 font-mono text-white">
-                        {u.simulations_remaining} / {u.interviews_remaining} /{" "}
-                        {u.focus_groups_remaining}
+                        {isWhitelistedFounder
+                          ? "∞ / ∞ / ∞"
+                          : `${u.simulations_remaining} / ${u.interviews_remaining} / ${u.focus_groups_remaining}`}
                       </td>
                       <td className="py-3 pr-3 font-mono text-[11px] text-[#9a9aa3]">
                         {u.total_simulations} sim &bull; {u.total_interviews} chat &bull;{" "}

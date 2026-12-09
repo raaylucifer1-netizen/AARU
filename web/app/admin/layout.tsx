@@ -1,5 +1,6 @@
 import React from "react";
 import { redirect } from "next/navigation";
+import { isFounderEmail } from "@/lib/plans";
 import { createClient } from "@/utils/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -18,14 +19,19 @@ export default async function FounderAdminLayout({
     redirect("/login?next=/admin");
   }
 
-  // Gate 1: Strict Postgres profiles.system_role check (never trusts user_metadata)
+  // Gate 1: Strict Postgres profiles.system_role + explicit Founder Email allowlist check
   const { data: profile } = await supabase
     .from("profiles")
-    .select("system_role, is_suspended")
+    .select("email, system_role, is_suspended")
     .eq("id", user.id)
     .maybeSingle();
 
-  if (!profile || profile.system_role !== "founder_admin" || profile.is_suspended) {
+  if (
+    !profile ||
+    profile.system_role !== "founder_admin" ||
+    profile.is_suspended ||
+    !isFounderEmail(profile.email || user.email)
+  ) {
     redirect("/");
   }
 

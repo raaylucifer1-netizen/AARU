@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { recordFounderAudit, requireFounderWithVault } from "@/lib/founderCrypto";
+import { isFounderEmail, VALID_PLAN_TIERS } from "@/lib/plans";
 import { createServiceRoleClient } from "@/utils/supabase/server";
 
 const UUID_RE =
@@ -38,6 +39,22 @@ export async function PATCH(
     typeof body.system_role === "string" &&
     ["user", "founder_admin"].includes(body.system_role)
   ) {
+    if (body.system_role === "founder_admin") {
+      const { data: targetProf } = await admin
+        .from("profiles")
+        .select("email")
+        .eq("id", userId)
+        .maybeSingle();
+      if (!isFounderEmail(targetProf?.email)) {
+        return NextResponse.json(
+          {
+            error:
+              "Security policy: Only authorized founder emails can hold founder_admin clearance.",
+          },
+          { status: 403 }
+        );
+      }
+    }
     if (userId === founder.userId && body.system_role !== "founder_admin") {
       return NextResponse.json(
         { error: "Cannot demote your own founder clearance from inside /admin." },
@@ -58,7 +75,7 @@ export async function PATCH(
   // 2. Plan tier update on public.user_subscriptions
   if (
     typeof body.plan_tier === "string" &&
-    ["free", "founder_pro", "enterprise"].includes(body.plan_tier)
+    (VALID_PLAN_TIERS as string[]).includes(body.plan_tier)
   ) {
     const { error } = await admin
       .from("user_subscriptions")
