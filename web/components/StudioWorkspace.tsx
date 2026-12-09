@@ -1333,14 +1333,11 @@ export default function StudioWorkspace({
           )}
 
           {stepIdx === 0 && (
-            <div className="mx-auto w-full max-w-xl">
-              <h2 className="text-3xl font-medium tracking-tight text-white">
-                Ready when you are.
-              </h2>
-              <p className="mt-2 text-sm text-[#8e8e98]">
+            <div className="mx-auto -mt-4 w-full max-w-xl">
+              <h2 className="text-2xl font-medium tracking-tight text-white">
                 What product or concept would you like to test today?
-              </p>
-              <div className="mt-6 flex items-center gap-2 rounded-full border border-white/15 bg-[#141418] px-5 py-2.5 shadow-[0_8px_32px_rgba(0,0,0,0.45)] focus-within:border-white/35">
+              </h2>
+              <div className="mt-4 flex items-center gap-2 rounded-full border border-white/15 bg-[#141418] px-5 py-2.5 shadow-[0_8px_32px_rgba(0,0,0,0.45)] focus-within:border-white/35">
                 <input
                   autoFocus
                   type="text"
