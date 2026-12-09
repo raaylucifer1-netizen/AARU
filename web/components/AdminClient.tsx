@@ -825,11 +825,6 @@ export default function AdminClient({
                         <td className="py-3.5 pr-3">
                           <div className="flex items-center gap-2 font-[450] text-white">
                             <span>{u.email}</span>
-                            {isWhitelistedFounder && (
-                              <span className="rounded-[6px] bg-white/20 px-2 py-0.5 text-[10px] font-[450] text-white">
-                                FOUNDER UNLIMITED
-                              </span>
-                            )}
                           </div>
                           <div className="mt-0.5 text-[11px] text-white/50">
                             {u.full_name || "—"} {u.company_name ? `• ${u.company_name}` : ""}
@@ -859,9 +854,7 @@ export default function AdminClient({
                         </td>
                         <td className="py-3.5 pr-3">
                           {isWhitelistedFounder ? (
-                            <span className="inline-block rounded-[8px] bg-white/15 px-2.5 py-1 text-[11px] font-[450] text-white">
-                              Bypassed (Unlimited)
-                            </span>
+                            <span className="text-xs text-white/35">—</span>
                           ) : (
                             <select
                               value={u.plan_tier === "founder_pro" ? "pro" : u.plan_tier}
@@ -879,7 +872,7 @@ export default function AdminClient({
                         </td>
                         <td className="py-3.5 pr-3 font-mono text-white">
                           {isWhitelistedFounder
-                            ? "∞ / ∞ / ∞"
+                            ? "—"
                             : `${u.simulations_remaining} / ${u.interviews_remaining} / ${u.focus_groups_remaining}`}
                         </td>
                         <td className="py-3.5 pr-3 font-mono text-[11px] text-white/60">

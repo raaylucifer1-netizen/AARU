@@ -340,10 +340,13 @@ export default function StudioWorkspace({
     return () => window.clearInterval(timer);
   }, [simLoading]);
 
+  const isFounder = isAuthenticated && isFounderEmail(profile.email);
+
   const roleBadgeLabel = useMemo(() => {
     if (!isAuthenticated) return "GUEST PREVIEW";
+    if (isFounder) return "";
     return getPlanLabel(subscription.plan_tier, profile.email).toUpperCase();
-  }, [isAuthenticated, subscription.plan_tier, profile.email]);
+  }, [isAuthenticated, isFounder, subscription.plan_tier, profile.email]);
 
   function requireAuthOrPrompt(actionLabel: string): boolean {
     if (isAuthenticated) return true;
@@ -1930,13 +1933,15 @@ export default function StudioWorkspace({
         <div className="border-t border-white/10 bg-[#070709] p-2.5">
           {sidebarExpanded && (
             <>
-              <div className="mb-2 flex items-center justify-between rounded-xl border border-white/10 bg-[#101014] px-3 py-2 text-[11px]">
-                <span className="text-[#8e8e98]">Credits</span>
-                <span className="font-semibold text-white">
-                  {credits.simulations_remaining} Sim &bull; {credits.interviews_remaining} Chat &bull;{" "}
-                  {credits.focus_groups_remaining} FG
-                </span>
-              </div>
+              {isAuthenticated && !isFounder && (
+                <div className="mb-2 flex items-center justify-between rounded-xl border border-white/10 bg-[#101014] px-3 py-2 text-[11px]">
+                  <span className="text-[#8e8e98]">Credits</span>
+                  <span className="font-semibold text-white">
+                    {credits.simulations_remaining} Sim &bull; {credits.interviews_remaining} Chat &bull;{" "}
+                    {credits.focus_groups_remaining} FG
+                  </span>
+                </div>
+              )}
 
               <div className="mb-2 flex items-center justify-between px-1 text-[11px] text-[#7c7c86]">
                 <button
@@ -1993,11 +1998,13 @@ export default function StudioWorkspace({
                         <div className="truncate text-xs font-semibold text-white">
                           {profile.full_name || profile.email.split("@")[0]}
                         </div>
-                        <div className="mt-0.5 flex items-center gap-1.5">
-                          <span className="inline-block rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2 py-0.5 text-[9px] font-semibold tracking-wider text-emerald-300">
-                            {roleBadgeLabel}
-                          </span>
-                        </div>
+                        {roleBadgeLabel && (
+                          <div className="mt-0.5 flex items-center gap-1.5">
+                            <span className="inline-block rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2 py-0.5 text-[9px] font-semibold tracking-wider text-emerald-300">
+                              {roleBadgeLabel}
+                            </span>
+                          </div>
+                        )}
                       </div>
                     </div>
 
@@ -2062,7 +2069,9 @@ export default function StudioWorkspace({
                         <div className="truncate text-xs font-semibold text-white">
                           {profile.full_name || profile.email.split("@")[0]}
                         </div>
-                        <div className="truncate text-[10px] text-[#7c7c86]">{roleBadgeLabel}</div>
+                        {roleBadgeLabel && (
+                          <div className="truncate text-[10px] text-[#7c7c86]">{roleBadgeLabel}</div>
+                        )}
                       </div>
                       <ChevronUp
                         className={`h-3.5 w-3.5 shrink-0 text-[#7c7c86] transition-transform ${

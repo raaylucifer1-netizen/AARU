@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Save, ShieldAlert } from "lucide-react";
 import FounderIdCard from "@/components/FounderIdCard";
+import { isFounderEmail, getPlanLabel } from "@/lib/plans";
 import type { ProfileRow, SubscriptionRow, UsageCreditsRow } from "@/lib/types";
 
 const INDUSTRIES = [
@@ -35,6 +36,7 @@ export default function ProfileClient({
   credits: UsageCreditsRow;
   founderVault?: { hasPassword: boolean; unlocked: boolean } | null;
 }) {
+  const isFounder = isFounderEmail(profile.email);
   const [fullName, setFullName] = useState(profile.full_name || "");
   const [companyName, setCompanyName] = useState(profile.company_name || "");
   const [roleTitle, setRoleTitle] = useState(profile.role_title || "");
@@ -155,9 +157,11 @@ export default function ProfileClient({
                 </h1>
                 <p className="text-sm text-[#9a9aa3]">{profile.email}</p>
                 <div className="mt-1.5 flex items-center gap-2">
-                  <span className="rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
-                    {subscription.plan_tier.replace("_", " ")}
-                  </span>
+                  {!isFounder && (
+                    <span className="rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
+                      {getPlanLabel(subscription.plan_tier, profile.email)}
+                    </span>
+                  )}
                   <span className="text-xs text-[#7c7c86]">
                     Account: Active
                   </span>
@@ -165,13 +169,15 @@ export default function ProfileClient({
               </div>
             </div>
 
-            <div className="rounded-xl border border-white/10 bg-[#111115] px-4 py-3 text-xs">
-              <div className="text-[#8e8e98]">Remaining Quota</div>
-              <div className="mt-1 font-semibold text-white">
-                {credits.simulations_remaining} Sim &bull; {credits.interviews_remaining} Chat &bull;{" "}
-                {credits.focus_groups_remaining} FG
+            {!isFounder && (
+              <div className="rounded-xl border border-white/10 bg-[#111115] px-4 py-3 text-xs">
+                <div className="text-[#8e8e98]">Remaining Quota</div>
+                <div className="mt-1 font-semibold text-white">
+                  {credits.simulations_remaining} Sim &bull; {credits.interviews_remaining} Chat &bull;{" "}
+                  {credits.focus_groups_remaining} FG
+                </div>
               </div>
-            </div>
+            )}
           </section>
 
           {profile.system_role === "founder_admin" && founderVault && (
