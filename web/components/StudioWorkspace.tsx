@@ -21,6 +21,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Paperclip,
+  Plus,
   Send,
   Shield,
   Sparkles,
@@ -258,6 +259,19 @@ export default function StudioWorkspace({
   const [legalModal, setLegalModal] = useState<"privacy" | "terms" | null>(null);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const userMenuRef = useRef<HTMLDivElement | null>(null);
+  const [toolsMenuOpen, setToolsMenuOpen] = useState(false);
+  const toolsMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!toolsMenuOpen) return;
+    function handleToolsOutside(e: MouseEvent) {
+      if (toolsMenuRef.current && !toolsMenuRef.current.contains(e.target as Node)) {
+        setToolsMenuOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleToolsOutside);
+    return () => document.removeEventListener("mousedown", handleToolsOutside);
+  }, [toolsMenuOpen]);
 
   // Progressive 1-by-1 Guided Flow (Tools 1 & 5)
   const [stepIdx, setStepIdx] = useState(0);
@@ -1713,33 +1727,96 @@ export default function StudioWorkspace({
               )}
             </div>
 
-            {/* Bottom Toolbar Row (Fastshot style: 3 chips left + Model / Paperclip / Orange Send Circle right) */}
+            {/* Bottom Toolbar Row (+ / x tools popover on left + Model / Paperclip / Orange Send Circle right) */}
             <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-2 pb-3.5">
-              <div className="flex flex-wrap items-center gap-[6px]">
+              <div ref={toolsMenuRef} className="relative flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setActiveTool("adoption")}
-                  className={chipCls}
+                  onClick={() => setToolsMenuOpen((prev) => !prev)}
+                  aria-label={toolsMenuOpen ? "Close tools menu" : "Open tools menu"}
+                  title={toolsMenuOpen ? "Close tools" : "Switch tool"}
+                  className={`flex h-[30px] w-[30px] cursor-pointer items-center justify-center rounded-full border transition ${
+                    isLight
+                      ? "border-black/10 bg-black/[0.05] text-[#111216] hover:bg-black/[0.1]"
+                      : "border-white/10 bg-white/[0.08] text-white/90 hover:bg-white/[0.15]"
+                  }`}
                 >
-                  <Sparkles className="h-3 w-3 shrink-0" />
-                  <span>Market Sim</span>
+                  {toolsMenuOpen ? (
+                    <X className="h-4 w-4" />
+                  ) : (
+                    <Plus className="h-4 w-4" />
+                  )}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTool("interview")}
-                  className={chipCls}
-                >
-                  <MessageSquare className="h-3 w-3 shrink-0" />
-                  <span>Interview</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTool("focus_group")}
-                  className={chipCls}
-                >
-                  <Users className="h-3 w-3 shrink-0" />
-                  <span>Focus Group</span>
-                </button>
+
+                {toolsMenuOpen && (
+                  <div
+                    className={`absolute bottom-full left-0 z-50 mb-2.5 w-56 rounded-2xl border p-1.5 shadow-[0_20px_50px_rgba(0,0,0,0.65)] backdrop-blur-xl ${
+                      isLight
+                        ? "border-black/10 bg-white/95 text-[#111216]"
+                        : "border-white/12 bg-[#1b1b1f]/95 text-[#e4e4e7]"
+                    }`}
+                  >
+                    {[
+                      { id: "adoption" as EngineToolId, label: "Market Sim", icon: Sparkles },
+                      { id: "interview" as EngineToolId, label: "Interview", icon: MessageSquare },
+                      { id: "focus_group" as EngineToolId, label: "Focus Group", icon: Users },
+                    ].map((item) => {
+                      const ItemIcon = item.icon;
+                      const isActive = activeTool === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            setActiveTool(item.id);
+                            setToolsMenuOpen(false);
+                          }}
+                          className={`flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-left text-xs font-medium transition ${
+                            isActive
+                              ? isLight
+                                ? "bg-black/[0.08] text-[#111216]"
+                                : "bg-white/12 text-white"
+                              : isLight
+                              ? "hover:bg-black/[0.05]"
+                              : "hover:bg-white/[0.07]"
+                          }`}
+                        >
+                          <ItemIcon className="h-4 w-4 shrink-0 opacity-80" />
+                          <span>{item.label}</span>
+                        </button>
+                      );
+                    })}
+
+                    <div
+                      className={`my-1.5 border-t ${
+                        isLight ? "border-black/10" : "border-white/10"
+                      }`}
+                    />
+
+                    {[
+                      { id: "database" as EngineToolId, label: "1.47Cr Data Query", icon: Database },
+                      { id: "two_tower" as EngineToolId, label: "Two-Tower Neural Net", icon: Cpu },
+                    ].map((item) => {
+                      const ItemIcon = item.icon;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            setActiveTool(item.id);
+                            setToolsMenuOpen(false);
+                          }}
+                          className={`flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-left text-xs font-medium transition ${
+                            isLight ? "hover:bg-black/[0.05]" : "hover:bg-white/[0.07]"
+                          }`}
+                        >
+                          <ItemIcon className="h-4 w-4 shrink-0 opacity-80" />
+                          <span>{item.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
               <div className="ml-auto flex items-center gap-4">
