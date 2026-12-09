@@ -1312,7 +1312,7 @@ export default function StudioWorkspace({
           onKeyDown={handleStepKeyDown}
           className="w-full text-center"
         >
-          {stepIdx > 0 && (
+          {stepIdx > 0 && !simLoading && (
             <div className="mb-4 flex items-center justify-center gap-2 text-[11px] font-medium tracking-wider text-[#7c7c86]">
               <span>
                 {activeTool === "two_tower"
@@ -1579,18 +1579,26 @@ export default function StudioWorkspace({
           {stepIdx === 5 && (() => {
             const parsedCohort = Math.min(14700000, Math.max(1000, Math.round(Number(sampleSize) || 10000)));
             const est = estimateCohortDuration(parsedCohort);
-            const estRemSec = Math.max(0, est.expectedSec - simElapsedSec);
             const pctComplete = simLoading
               ? Math.min(95, Math.max(8, Math.round((simElapsedSec / Math.max(est.expectedSec, 1)) * 100)))
               : 0;
-            const pipelineStages = [
-              "Querying DuckDB 98 Parquet Shards (Stratified Demographic Extraction)",
-              "Running Two-Tower Neural Network Forward Inference (Batch Vectorized)",
-              "Computing Price Elasticity & City-Tier Adoption Curves",
-              "Synthesizing Grounded 5-Pillar Executive Report",
-            ];
-            const activeStageIdx =
-              pctComplete < 25 ? 0 : pctComplete < 65 ? 1 : pctComplete < 88 ? 2 : 3;
+
+            if (simLoading) {
+              return (
+                <div className="mx-auto w-full max-w-md py-12 text-center">
+                  <p className="text-sm font-medium text-white">Running simulation...</p>
+                  <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                    <div
+                      className="h-full rounded-full bg-white transition-all duration-700"
+                      style={{ width: `${pctComplete}%` }}
+                    />
+                  </div>
+                  <p className="mt-2.5 font-mono text-[11px] text-[#7c7c86]">
+                    {formatElapsedClock(simElapsedSec)}
+                  </p>
+                </div>
+              );
+            }
 
             return (
               <div className="mx-auto w-full max-w-2xl">
@@ -1606,110 +1614,61 @@ export default function StudioWorkspace({
                     rows={3}
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
-                    disabled={simLoading}
                     placeholder="Describe your product USP (e.g. 15g plant protein, zero refined sugar, brewed for urban commuters)..."
-                    className="w-full resize-none bg-transparent text-sm text-white placeholder-[#72727c] outline-none disabled:opacity-50"
+                    className="w-full resize-none bg-transparent text-sm text-white placeholder-[#72727c] outline-none"
                   />
 
-                  {!simLoading ? (
-                    <div className="mt-4 border-t border-white/10 pt-4">
-                      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-[11px] font-medium text-[#8e8e98]">
-                          Cohort Scale
-                        </span>
-                        <span className="text-[11px] text-[#a2a2ac]">
-                          {parsedCohort.toLocaleString("en-IN")} Personas &bull; Est: {est.label}
-                        </span>
-                      </div>
-
-                      <div className="flex flex-wrap gap-2">
-                        {COHORT_SCALE_TIERS.map((tier) => {
-                          const isSelected = parsedCohort === tier.value;
-                          return (
-                            <button
-                              key={tier.id}
-                              type="button"
-                              onClick={() => setSampleSize(String(tier.value))}
-                              className={`cursor-pointer rounded-full border px-3.5 py-2 text-xs transition ${
-                                isSelected
-                                  ? "border-white bg-white font-semibold text-[#050505]"
-                                  : "border-white/12 bg-[#1c1c22] text-[#c5c5ce] hover:border-white/30 hover:text-white"
-                              }`}
-                            >
-                              {tier.title} &middot; {tier.tag}
-                            </button>
-                          );
-                        })}
-                      </div>
-
-                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 pt-1">
-                        <label className="text-[11px] text-[#7c7c86]">
-                          Custom scale (1,000 – 1,47,00,000)
-                        </label>
-                        <input
-                          type="number"
-                          min={1000}
-                          max={14700000}
-                          step={1000}
-                          value={sampleSize}
-                          onChange={(e) => setSampleSize(e.target.value)}
-                          className="w-36 rounded-full border border-white/15 bg-[#1c1c22] px-3.5 py-1.5 font-mono text-xs text-white outline-none focus:border-white/40"
-                        />
-                      </div>
+                  <div className="mt-4 border-t border-white/10 pt-4">
+                    <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[11px] font-medium text-[#8e8e98]">
+                        Cohort Scale
+                      </span>
+                      <span className="text-[11px] text-[#a2a2ac]">
+                        {parsedCohort.toLocaleString("en-IN")} Personas &bull; Est: {est.label}
+                      </span>
                     </div>
-                  ) : (
-                    <div className="mt-4 border-t border-white/10 pt-4">
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                        <span className="font-medium text-white">
-                          Scanning {parsedCohort.toLocaleString("en-IN")} / 1,47,00,000 profiles...
-                        </span>
-                        <span className="font-mono text-[#8e8e98]">
-                          {formatElapsedClock(simElapsedSec)} / ~{formatElapsedClock(estRemSec)}
-                        </span>
-                      </div>
-                      <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-                        <div
-                          className="h-full bg-white transition-all duration-700"
-                          style={{ width: `${pctComplete}%` }}
-                        />
-                      </div>
-                      <div className="mt-3 space-y-1.5 text-xs">
-                        {pipelineStages.map((stage, sIdx) => {
-                          const isDone = sIdx < activeStageIdx;
-                          const isActive = sIdx === activeStageIdx;
-                          return (
-                            <div
-                              key={stage}
-                              className={`flex items-center gap-2 ${
-                                isActive
-                                  ? "font-medium text-white"
-                                  : isDone
-                                  ? "text-[#a2a2ac]"
-                                  : "text-[#5a5a64]"
-                              }`}
-                            >
-                              <span
-                                className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                                  isActive
-                                    ? "animate-pulse bg-white"
-                                    : isDone
-                                    ? "bg-white/70"
-                                    : "bg-white/15"
-                                }`}
-                              />
-                              <span>{stage}</span>
-                            </div>
-                          );
-                        })}
-                      </div>
+
+                    <div className="flex flex-wrap gap-2">
+                      {COHORT_SCALE_TIERS.map((tier) => {
+                        const isSelected = parsedCohort === tier.value;
+                        return (
+                          <button
+                            key={tier.id}
+                            type="button"
+                            onClick={() => setSampleSize(String(tier.value))}
+                            className={`cursor-pointer rounded-full border px-3.5 py-2 text-xs transition ${
+                              isSelected
+                                ? "border-white bg-white font-semibold text-[#050505]"
+                                : "border-white/12 bg-[#1c1c22] text-[#c5c5ce] hover:border-white/30 hover:text-white"
+                            }`}
+                          >
+                            {tier.title} &middot; {tier.tag}
+                          </button>
+                        );
+                      })}
                     </div>
-                  )}
+
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 pt-1">
+                      <label className="text-[11px] text-[#7c7c86]">
+                        Custom scale (1,000 – 1,47,00,000)
+                      </label>
+                      <input
+                        type="number"
+                        min={1000}
+                        max={14700000}
+                        step={1000}
+                        value={sampleSize}
+                        onChange={(e) => setSampleSize(e.target.value)}
+                        className="w-36 rounded-full border border-white/15 bg-[#1c1c22] px-3.5 py-1.5 font-mono text-xs text-white outline-none focus:border-white/40"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
             );
           })()}
 
-          {stepIdx > 0 && (
+          {stepIdx > 0 && !simLoading && (
             <div className="mx-auto mt-6 flex max-w-xl items-center justify-between">
               <button
                 type="button"
