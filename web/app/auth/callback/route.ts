@@ -1,5 +1,11 @@
 import { type EmailOtpType } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
+import {
+  FOUNDER_VAULT_COOKIE,
+  FOUNDER_VAULT_TTL_SECONDS,
+  signVaultToken,
+} from "@/lib/founderCrypto";
+import { isFounderEmail } from "@/lib/plans";
 import { createClient } from "@/utils/supabase/server";
 
 function safeNextPath(candidate: string | null): string {
@@ -26,7 +32,34 @@ export async function GET(request: NextRequest) {
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
-      return NextResponse.redirect(`${origin}${next}`);
+      const response = NextResponse.redirect(`${origin}${next}`);
+      if (next === "/admin" || next.startsWith("/admin/")) {
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        if (user && isFounderEmail(user.email)) {
+          const { data: prof } = await supabase
+            .from("profiles")
+            .select("system_role, is_suspended")
+            .eq("id", user.id)
+            .maybeSingle();
+          if (prof?.system_role === "founder_admin" && !prof.is_suspended) {
+            try {
+              const token = signVaultToken(user.id);
+              response.cookies.set(FOUNDER_VAULT_COOKIE, token, {
+                httpOnly: true,
+                sameSite: "lax",
+                secure: process.env.NODE_ENV === "production",
+                path: "/",
+                maxAge: FOUNDER_VAULT_TTL_SECONDS,
+              });
+            } catch {
+              // Fall back to FounderVaultGate if secret unavailable
+            }
+          }
+        }
+      }
+      return response;
     }
     return NextResponse.redirect(
       `${origin}/login?error=${encodeURIComponent(error.message)}`
