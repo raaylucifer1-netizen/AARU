@@ -36,15 +36,15 @@ export default async function FounderAdminLayout({
   }
 
   return (
-    <div className="relative min-h-screen overflow-x-hidden bg-[#050505] text-[#f5f5f7]">
-      {/* Subtle Black-and-Gold Command Center Aura */}
-      <div
-        className="pointer-events-none fixed inset-0 z-0 opacity-75"
-        style={{
-          background:
-            "radial-gradient(circle at 15% 10%, rgba(212,175,55,0.09), transparent 36%), radial-gradient(circle at 85% 90%, rgba(212,175,55,0.06), transparent 40%), linear-gradient(to bottom, rgba(212,175,55,0.03) 1px, transparent 1px), linear-gradient(to right, rgba(212,175,55,0.03) 1px, transparent 1px)",
-          backgroundSize: "100% 100%, 100% 100%, 48px 48px, 48px 48px",
-        }}
+    <div className="relative min-h-screen overflow-x-hidden bg-[#080A19] text-white">
+      {/* Apogee Deep Nebula Video Stage */}
+      <video
+        className="pointer-events-none fixed inset-0 z-0 h-full w-full object-cover"
+        src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260813_092641_de52eb87-daf2-41db-92cb-7a56eae012a5.mp4"
+        autoPlay
+        loop
+        muted
+        playsInline
       />
       <div className="relative z-10 min-h-screen">{children}</div>
     </div>

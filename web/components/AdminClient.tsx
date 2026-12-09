@@ -5,14 +5,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Activity,
-  ArrowLeft,
+  ChevronDown,
   Cpu,
   KeyRound,
   Lock,
+  Menu,
   RefreshCw,
   RotateCcw,
   Search,
-  ShieldCheck,
   Sparkles,
   X,
 } from "lucide-react";
@@ -28,7 +28,7 @@ interface AdminUserRow {
   system_role: "user" | "founder_admin";
   is_suspended: boolean;
   joined_at: string;
-  plan_tier: "free" | "founder_pro" | "enterprise";
+  plan_tier: "free" | "pro" | "business" | "enterprise" | "founder_pro";
   subscription_status: string;
   simulations_remaining: number;
   interviews_remaining: number;
@@ -61,6 +61,62 @@ interface AdminClientProps {
   avatarUrl: string | null;
 }
 
+const BAR_HEIGHTS = [
+  23, 40, 53, 40, 33, 14, 7, 17, 75, 65,
+  88, 75, 65, 47, 33, 88, 4, 7, 9, 14,
+  95, 65, 79, 37, 7, 40, 17, 20, 62, 47,
+  92, 72,
+];
+
+const APOGEE_ANIMATIONS_CSS = `
+@keyframes apogee-fade-up {
+  from { opacity: 0; transform: translateY(24px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes apogee-fade-down {
+  from { opacity: 0; transform: translateY(-16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes apogee-fade-scale {
+  from { opacity: 0; transform: scale(0.92); }
+  to   { opacity: 1; transform: scale(1); }
+}
+@keyframes apogee-bar-grow {
+  from { transform: scaleY(0); opacity: 0; }
+  to   { transform: scaleY(1); opacity: 1; }
+}
+.apogee-fade-up    { animation: apogee-fade-up    0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.apogee-fade-down  { animation: apogee-fade-down  0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.apogee-fade-scale { animation: apogee-fade-scale 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.apogee-bar-grow   { animation: apogee-bar-grow   0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards; opacity: 0; }
+`;
+
+function Animate({
+  children,
+  delay = 0,
+  className = "",
+  direction = "up",
+}: {
+  children: React.ReactNode;
+  delay?: number;
+  className?: string;
+  direction?: "up" | "down" | "scale";
+}) {
+  const map = {
+    up: "apogee-fade-up",
+    down: "apogee-fade-down",
+    scale: "apogee-fade-scale",
+  };
+  return (
+    <div
+      className={`opacity-0 ${map[direction]} ${className}`}
+      style={{ animationDelay: `${delay}ms` }}
+    >
+      {children}
+    </div>
+  );
+}
+
 export default function AdminClient({
   founderId,
   founderEmail,
@@ -68,6 +124,7 @@ export default function AdminClient({
   avatarUrl,
 }: AdminClientProps) {
   const router = useRouter();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [statusBanner, setStatusBanner] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
@@ -102,6 +159,17 @@ export default function AdminClient({
   const [pwError, setPwError] = useState("");
   const [pwSaving, setPwSaving] = useState(false);
   const [retrainingMode, setRetrainingMode] = useState<"retrain" | "reset_base" | null>(null);
+
+  useEffect(() => {
+    if (mobileMenuOpen) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [mobileMenuOpen]);
 
   const loadCommandCenter = useCallback(async () => {
     setLoading(true);
@@ -233,489 +301,728 @@ export default function AdminClient({
     }
   }
 
+  const maxBarHeight = Math.max(...BAR_HEIGHTS);
+  const growthPct =
+    summary.total_users > 0
+      ? ((summary.active_paid_subscriptions / summary.total_users) * 100).toFixed(1)
+      : "0.0";
+
   return (
-    <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
-      {/* 1. BLACK & GOLD TOP COMMAND BAR */}
-      <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#D4AF37]/35 bg-[#090806]/90 px-5 py-4 shadow-[0_12px_40px_rgba(0,0,0,0.75)] backdrop-blur-xl">
-        <div className="flex items-center gap-3.5">
-          {avatarUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={avatarUrl}
-              alt={founderName}
-              referrerPolicy="no-referrer"
-              className="h-11 w-11 rounded-full border-2 border-[#D4AF37] object-cover"
-            />
-          ) : (
-            <div className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-[#D4AF37] bg-[#1a150b] font-bold text-[#D4AF37]">
-              {(founderName || founderEmail || "F")[0].toUpperCase()}
-            </div>
-          )}
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-lg font-semibold tracking-tight text-white">
-                {founderName || founderEmail.split("@")[0]}
-              </h1>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D4AF37]/45 bg-[#D4AF37]/15 px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-[#f3d97d]">
-                <ShieldCheck className="h-3 w-3 text-[#D4AF37]" />
-                <span>VAULT UNLOCKED • ENCRYPTED SESSION</span>
-              </span>
-            </div>
-            <p className="font-mono text-[11px] text-[#a89b6d]">
-              Founders Executive Command Center &bull; Zero Disclosure of User Simulation Payloads
-            </p>
-          </div>
-        </div>
+    <>
+      <style dangerouslySetInnerHTML={{ __html: APOGEE_ANIMATIONS_CSS }} />
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-medium text-white hover:bg-white/10"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Back to User Studio</span>
-          </Link>
-
-          <button
-            type="button"
-            onClick={() => {
-              setPwError("");
-              setPwDrawerOpen(true);
-            }}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#D4AF37]/40 bg-[#15120a] px-3.5 py-2 text-xs font-semibold text-[#f3d97d] hover:bg-[#D4AF37]/15"
-          >
-            <KeyRound className="h-3.5 w-3.5" />
-            <span>Change My Password</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={lockAdminRoom}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-gradient-to-r from-[#D4AF37] to-[#f3d97d] px-4 py-2 text-xs font-bold text-[#050505] hover:brightness-105"
-          >
-            <Lock className="h-3.5 w-3.5" />
-            <span>Lock Admin Room</span>
-          </button>
-        </div>
-      </header>
-
-      {statusBanner && (
-        <div className="rounded-xl border border-emerald-400/35 bg-emerald-500/10 px-4 py-2.5 text-xs text-emerald-300">
-          {statusBanner}
-        </div>
-      )}
-      {errorMsg && (
-        <div className="rounded-xl border border-red-400/35 bg-red-500/10 px-4 py-2.5 text-xs text-red-300">
-          {errorMsg}
-        </div>
-      )}
-
-      {/* 2. EXECUTIVE KPI OVERVIEW STRIP */}
-      <section className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-        <div className="rounded-2xl border border-[#D4AF37]/25 bg-[#090806]/90 p-4">
-          <div className="font-mono text-[10px] uppercase tracking-wider text-[#a89b6d]">
-            Total Users
-          </div>
-          <div className="mt-1.5 font-mono text-2xl font-bold text-white">
-            {summary.total_users}
-          </div>
-        </div>
-        <div className="rounded-2xl border border-[#D4AF37]/25 bg-[#090806]/90 p-4">
-          <div className="font-mono text-[10px] uppercase tracking-wider text-[#a89b6d]">
-            Active Pro / Ent
-          </div>
-          <div className="mt-1.5 font-mono text-2xl font-bold text-[#f3d97d]">
-            {summary.active_paid_subscriptions}
-          </div>
-        </div>
-        <div className="rounded-2xl border border-[#D4AF37]/25 bg-[#090806]/90 p-4">
-          <div className="font-mono text-[10px] uppercase tracking-wider text-[#a89b6d]">
-            Total Simulations
-          </div>
-          <div className="mt-1.5 font-mono text-2xl font-bold text-white">
-            {summary.total_simulations_executed}
-          </div>
-        </div>
-        <div className="rounded-2xl border border-[#D4AF37]/25 bg-[#090806]/90 p-4">
-          <div className="font-mono text-[10px] uppercase tracking-wider text-[#a89b6d]">
-            Credits Circulating
-          </div>
-          <div className="mt-1.5 font-mono text-2xl font-bold text-white">
-            {summary.total_credits_circulating}
-          </div>
-        </div>
-        <div className="rounded-2xl border border-[#D4AF37]/25 bg-[#090806]/90 p-4">
-          <div className="font-mono text-[10px] uppercase tracking-wider text-[#a89b6d]">
-            FastAPI AI Engine
-          </div>
-          <div className="mt-2 flex items-center gap-2 font-mono text-sm font-bold">
-            <span
-              className={`h-2.5 w-2.5 rounded-full ${
-                engineHealth?.online
-                  ? "bg-emerald-400 shadow-[0_0_8px_#34d399]"
-                  : "bg-red-400 shadow-[0_0_8px_#f87171]"
-              }`}
-            />
-            <span className={engineHealth?.online ? "text-emerald-300" : "text-red-300"}>
-              {engineHealth?.online ? "ONLINE" : "OFFLINE"}
+      {/* APOGEE TOP NAVIGATION */}
+      <nav className="relative z-50 mx-auto flex w-full max-w-[1800px] items-center justify-between px-5 pt-[20px] sm:px-8 sm:pt-[30px] md:px-[82px]">
+        <Animate delay={0} direction="down">
+          <div className="flex items-center gap-2.5">
+            <svg
+              width="28"
+              height="28"
+              viewBox="0 0 256 256"
+              fill="none"
+              className="sm:h-[32px] sm:w-[32px]"
+            >
+              <path
+                d="M 256 256 L 178 256 C 150.386 256 128 233.614 128 206 L 128 256 L 0 256 L 0 192 C 0 156.654 28.654 128 64 128 C 99.346 128 128 156.654 128 192 L 128 128 L 256 128 Z M 78 0 C 105.614 0 128 22.386 128 50 L 128 0 L 256 0 L 256 64 C 256 99.346 227.346 128 192 128 C 156.654 128 128 99.346 128 64 L 128 128 L 0 128 L 0 0 Z"
+                fill="white"
+              />
+            </svg>
+            <span className="text-[22px] leading-none font-[450] tracking-[-0.02em] text-white sm:text-[26px]">
+              AARU Admin
             </span>
           </div>
-        </div>
-      </section>
+        </Animate>
 
-      {/* 3. FASTAPI AI ENGINE & CONTINUOUS LEARNING MONITOR */}
-      <section className="rounded-2xl border border-[#D4AF37]/30 bg-[#090806]/90 p-5">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-sm font-semibold text-[#f3d97d]">
-            <Cpu className="h-4 w-4 text-[#D4AF37]" />
-            <span>Two-Tower Neural Net &amp; Continuous Learning Telemetry</span>
+        {/* Center Nav Pill (Desktop) */}
+        <Animate delay={100} direction="down" className="hidden lg:block">
+          <div className="flex h-[52px] items-center gap-[30px] rounded-[11px] bg-[rgba(10,7,7,0.35)] px-6 backdrop-blur-[17px]">
+            <a
+              href="#overview"
+              className="flex items-center gap-[5px] text-[14px] leading-[14px] font-[450] text-white/80 transition-colors hover:text-white"
+            >
+              <span>Telemetry</span>
+              <ChevronDown className="h-[10px] w-[10px] opacity-80" />
+            </a>
+            <a
+              href="#engine"
+              className="cursor-pointer text-[14px] leading-[14px] font-[450] text-white/80 transition-colors hover:text-white"
+            >
+              Neural Net
+            </a>
+            <a
+              href="#directory"
+              className="cursor-pointer text-[14px] leading-[14px] font-[450] text-white/80 transition-colors hover:text-white"
+            >
+              Directory
+            </a>
+            <a
+              href="#audit"
+              className="cursor-pointer text-[14px] leading-[14px] font-[450] text-white/80 transition-colors hover:text-white"
+            >
+              Audit Log
+            </a>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+        </Animate>
+
+        {/* Right Auth Pill (Desktop) */}
+        <Animate delay={200} direction="down" className="hidden lg:block">
+          <div className="flex h-[52px] items-center gap-[5px] rounded-[13px] bg-[rgba(0,0,0,0.35)] p-[3px] backdrop-blur-[17px]">
+            <Link
+              href="/"
+              className="flex h-[46px] items-center rounded-[11px] px-6 text-[14px] leading-[14px] font-[450] text-white transition-colors hover:bg-white/5"
+            >
+              Studio
+            </Link>
             <button
               type="button"
-              disabled={retrainingMode !== null}
-              onClick={() => handleRetrainAction("reset_base")}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#D4AF37]/35 bg-[#15120a] px-3 py-1 font-mono text-[11px] text-[#f3d97d] hover:bg-[#D4AF37]/15 disabled:opacity-50"
+              onClick={() => {
+                setPwError("");
+                setPwDrawerOpen(true);
+              }}
+              className="flex h-[46px] cursor-pointer items-center rounded-[11px] px-5 text-[14px] leading-[14px] font-[450] text-white/85 transition-colors hover:bg-white/5 hover:text-white"
             >
-              <RotateCcw className={`h-3 w-3 ${retrainingMode === "reset_base" ? "animate-spin" : ""}`} />
-              <span>{retrainingMode === "reset_base" ? "Resetting..." : "Reset Base Weights"}</span>
+              Passcode
             </button>
             <button
               type="button"
-              disabled={retrainingMode !== null}
-              onClick={() => handleRetrainAction("retrain")}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-gradient-to-r from-[#D4AF37] to-[#f3d97d] px-3 py-1 font-mono text-[11px] font-bold text-[#050505] hover:brightness-105 disabled:opacity-50"
+              onClick={lockAdminRoom}
+              className="flex h-[46px] cursor-pointer items-center rounded-[11px] bg-[#E9E9E9] px-6 text-[14px] leading-[14px] font-[450] text-[#0A0707] transition-colors hover:bg-white"
             >
-              <Sparkles className={`h-3 w-3 ${retrainingMode === "retrain" ? "animate-pulse" : ""}`} />
-              <span>{retrainingMode === "retrain" ? "Retraining..." : "Retrain Two-Tower"}</span>
-            </button>
-            <button
-              type="button"
-              onClick={loadCommandCenter}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#D4AF37]/35 px-3 py-1 font-mono text-[11px] text-[#f3d97d] hover:bg-[#D4AF37]/10"
-            >
-              <RefreshCw className="h-3 w-3" />
-              <span>Refresh Telemetry</span>
+              Lock Vault
             </button>
           </div>
-        </div>
+        </Animate>
 
-        <div className="grid grid-cols-2 gap-3 font-mono text-xs sm:grid-cols-3 lg:grid-cols-6">
-          <div className="rounded-xl border border-[#D4AF37]/20 bg-[#0e0c08] p-3">
-            <div className="text-[10px] text-[#a89b6d]">Two-Tower Weights</div>
-            <div className="mt-1 font-bold text-white">
-              {engineHealth?.two_tower_loaded ? "LOADED" : "UNAVAILABLE"} ({engineHealth?.device || "—"})
-            </div>
-          </div>
-          <div className="rounded-xl border border-[#D4AF37]/20 bg-[#0e0c08] p-3">
-            <div className="text-[10px] text-[#a89b6d]">Model Params</div>
-            <div className="mt-1 font-bold text-white">
-              {engineHealth?.total_model_parameters?.toLocaleString("en-IN") ?? "—"}
-            </div>
-          </div>
-          <div className="rounded-xl border border-[#D4AF37]/20 bg-[#0e0c08] p-3">
-            <div className="text-[10px] text-[#a89b6d]">DuckDB Shards</div>
-            <div className="mt-1 font-bold text-white">
-              {engineHealth?.parquet_shards_available ?? 0} Shards
-            </div>
-          </div>
-          <div className="rounded-xl border border-[#D4AF37]/20 bg-[#0e0c08] p-3">
-            <div className="text-[10px] text-[#a89b6d]">Queries Absorbed</div>
-            <div className="mt-1 font-bold text-[#f3d97d]">
-              {engineHealth?.continuous_learning?.total_queries_absorbed ?? 0}
-            </div>
-          </div>
-          <div className="rounded-xl border border-[#D4AF37]/20 bg-[#0e0c08] p-3">
-            <div className="text-[10px] text-[#a89b6d]">Online Grad Updates</div>
-            <div className="mt-1 font-bold text-emerald-300">
-              {engineHealth?.continuous_learning?.online_gradient_updates ?? 0}
-            </div>
-          </div>
-          <div className="rounded-xl border border-[#D4AF37]/20 bg-[#0e0c08] p-3">
-            <div className="text-[10px] text-[#a89b6d]">Last Replay Loss</div>
-            <div className="mt-1 font-bold text-white">
-              {engineHealth?.continuous_learning?.last_loss ?? 0}
-            </div>
-          </div>
-        </div>
-
-        {(engineHealth?.continuous_learning?.recent_learned_concepts || []).length > 0 && (
-          <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px]">
-            <span className="font-mono text-[#a89b6d]">Recent Learned Concepts:</span>
-            {engineHealth?.continuous_learning?.recent_learned_concepts?.map((c, idx) => (
-              <span
-                key={idx}
-                className="rounded-full border border-[#D4AF37]/30 bg-[#15120a] px-2.5 py-0.5 text-[#f3d97d]"
-              >
-                {c}
-              </span>
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* 4. USER & SUBSCRIPTION CONTROL TABLE */}
-      <section className="rounded-2xl border border-[#D4AF37]/30 bg-[#090806]/90 p-5">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-sm font-semibold text-white">
-            User Accounts, Quotas &amp; Subscription Controls
-          </h2>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative">
-              <Search className="pointer-events-none absolute top-2.5 left-3 h-3.5 w-3.5 text-[#a89b6d]" />
-              <input
-                value={searchQ}
-                onChange={(e) => setSearchQ(e.target.value)}
-                placeholder="Search name, email, company..."
-                className="rounded-xl border border-[#D4AF37]/25 bg-[#100e0a] py-1.5 pr-3 pl-8 text-xs text-white outline-none focus:border-[#D4AF37]"
+        {/* Mobile Hamburger */}
+        <Animate delay={100} direction="down" className="lg:hidden">
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            aria-label="Toggle menu"
+            className="flex h-[44px] w-[44px] items-center justify-center rounded-[11px] bg-[rgba(10,7,7,0.35)] backdrop-blur-[17px] transition-colors hover:bg-white/10"
+          >
+            <div className="relative h-5 w-5">
+              <Menu
+                className={`absolute inset-0 h-5 w-5 text-white transition-all duration-300 ease-out ${
+                  mobileMenuOpen ? "rotate-90 scale-75 opacity-0" : "rotate-0 scale-100 opacity-100"
+                }`}
+              />
+              <X
+                className={`absolute inset-0 h-5 w-5 text-white transition-all duration-300 ease-out ${
+                  mobileMenuOpen ? "rotate-0 scale-100 opacity-100" : "-rotate-90 scale-75 opacity-0"
+                }`}
               />
             </div>
+          </button>
+        </Animate>
+      </nav>
 
-            <select
-              value={tierFilter}
-              onChange={(e) => setTierFilter(e.target.value)}
-              className="rounded-xl border border-[#D4AF37]/25 bg-[#100e0a] px-3 py-1.5 text-xs text-white"
+      {/* Mobile Menu Overlay */}
+      <div
+        className={`fixed inset-0 z-40 transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] lg:hidden ${
+          mobileMenuOpen ? "visible" : "invisible"
+        }`}
+      >
+        <div
+          onClick={() => setMobileMenuOpen(false)}
+          className={`absolute inset-0 bg-[#080A19]/90 backdrop-blur-[24px] transition-opacity duration-500 ${
+            mobileMenuOpen ? "opacity-100" : "opacity-0"
+          }`}
+        />
+        <div
+          className={`absolute top-[76px] right-4 left-4 origin-top rounded-[20px] border border-white/[0.06] bg-[rgba(17,16,15,0.6)] p-6 backdrop-blur-[30px] transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] sm:top-[86px] sm:right-6 sm:left-6 sm:p-8 ${
+            mobileMenuOpen ? "translate-y-0 scale-100 opacity-100" : "-translate-y-4 scale-[0.97] opacity-0"
+          }`}
+        >
+          <div className="flex flex-col gap-1">
+            {[
+              { label: "Telemetry", href: "#overview", chevron: true },
+              { label: "Neural Net", href: "#engine", chevron: false },
+              { label: "Directory", href: "#directory", chevron: false },
+              { label: "Audit Log", href: "#audit", chevron: false },
+            ].map((item, i) => (
+              <a
+                key={item.label}
+                href={item.href}
+                onClick={() => setMobileMenuOpen(false)}
+                className={`flex items-center justify-between rounded-[12px] px-4 py-4 text-[18px] font-[450] text-white/90 transition-all duration-300 hover:bg-white/[0.06] ${
+                  mobileMenuOpen ? "translate-x-0 opacity-100" : "-translate-x-3 opacity-0"
+                }`}
+                style={{ transitionDelay: mobileMenuOpen ? `${100 + i * 50}ms` : "0ms" }}
+              >
+                <span>{item.label}</span>
+                {item.chevron && <ChevronDown className="h-4 w-4 opacity-50" />}
+              </a>
+            ))}
+          </div>
+          <div className="my-5 h-px bg-white/10" />
+          <div
+            className={`flex flex-col gap-3 transition-all duration-300 ${
+              mobileMenuOpen ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"
+            }`}
+            style={{ transitionDelay: mobileMenuOpen ? "350ms" : "0ms" }}
+          >
+            <button
+              type="button"
+              onClick={lockAdminRoom}
+              className="h-[50px] w-full rounded-[12px] bg-[#E9E9E9] text-[15px] font-[450] text-[#0A0707] transition-colors hover:bg-white"
             >
-              <option value="all">All Plans</option>
-              <option value="free">Free</option>
-              <option value="pro">Pro</option>
-              <option value="business">Business</option>
-              <option value="enterprise">Enterprise</option>
-            </select>
-
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="rounded-xl border border-[#D4AF37]/25 bg-[#100e0a] px-3 py-1.5 text-xs text-white"
+              Lock Vault
+            </button>
+            <Link
+              href="/"
+              className="flex h-[50px] w-full items-center justify-center rounded-[12px] border border-white/30 text-[15px] font-[450] text-white transition-colors hover:bg-white/5"
             >
-              <option value="all">All Status</option>
-              <option value="active">Active</option>
-              <option value="suspended">Suspended</option>
-            </select>
+              Back to Studio
+            </Link>
           </div>
         </div>
+      </div>
 
-        <div className="overflow-x-auto">
-          {loading ? (
-            <p className="py-6 text-xs text-[#a89b6d]">Decrypting executive directory...</p>
-          ) : (
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-[#D4AF37]/20 font-mono text-[10px] uppercase text-[#a89b6d]">
-                <tr>
-                  <th className="py-3 pr-3">Account</th>
-                  <th className="py-3 pr-3">Clearance</th>
-                  <th className="py-3 pr-3">Plan Tier</th>
-                  <th className="py-3 pr-3">Credits (Sim / Chat / FG)</th>
-                  <th className="py-3 pr-3">Activity Counts</th>
-                  <th className="py-3">Founder Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/10">
-                {users.map((u) => {
-                  const isSelf = u.user_id === founderId;
-                  const isWhitelistedFounder =
-                    u.email.toLowerCase() === "raaylucifer1@gmail.com" ||
-                    u.email.toLowerCase() === "kumarikashish627@gmail.com";
-                  return (
-                    <tr key={u.user_id} className="hover:bg-white/[0.02]">
-                      <td className="py-3 pr-3">
-                        <div className="flex items-center gap-2 font-semibold text-white">
-                          <span>{u.email}</span>
-                          {isWhitelistedFounder && (
-                            <span className="rounded-full border border-[#D4AF37]/50 bg-[#D4AF37]/15 px-2 py-0.5 font-mono text-[9px] text-[#f3d97d]">
-                              FOUNDER UNLIMITED
-                            </span>
-                          )}
-                        </div>
-                        <div className="text-[11px] text-[#8e8e98]">
-                          {u.full_name || "—"} {u.company_name ? `• ${u.company_name}` : ""}
-                        </div>
-                      </td>
-                      <td className="py-3 pr-3">
-                        <select
-                          disabled={isSelf || !isWhitelistedFounder}
-                          value={u.system_role}
-                          onChange={(e) =>
-                            moderateUser(u.user_id, { system_role: e.target.value })
-                          }
-                          className="rounded-lg border border-[#D4AF37]/25 bg-[#110f0a] px-2 py-1 text-[11px] text-white disabled:opacity-60"
-                        >
-                          <option value="user">user</option>
-                          {isWhitelistedFounder && (
-                            <option value="founder_admin">founder_admin</option>
-                          )}
-                        </select>
-                        <div
-                          className={`mt-1 font-mono text-[10px] ${
-                            u.is_suspended ? "text-red-400" : "text-emerald-300"
-                          }`}
-                        >
-                          {u.is_suspended ? "SUSPENDED" : "ACTIVE"}
-                        </div>
-                      </td>
-                      <td className="py-3 pr-3">
-                        {isWhitelistedFounder ? (
-                          <span className="inline-block rounded-lg border border-[#D4AF37]/30 bg-[#1a150b] px-2.5 py-1 font-mono text-[11px] text-[#f3d97d]">
-                            Bypassed (Unlimited)
-                          </span>
-                        ) : (
-                          <select
-                            value={u.plan_tier === "founder_pro" ? "pro" : u.plan_tier}
-                            onChange={(e) =>
-                              moderateUser(u.user_id, { plan_tier: e.target.value })
-                            }
-                            className="rounded-lg border border-[#D4AF37]/25 bg-[#110f0a] px-2 py-1 text-xs text-white"
-                          >
-                            <option value="free">Free (2 sim)</option>
-                            <option value="pro">Pro (25 sim)</option>
-                            <option value="business">Business (100 sim)</option>
-                            <option value="enterprise">Enterprise (500 sim)</option>
-                          </select>
-                        )}
-                      </td>
-                      <td className="py-3 pr-3 font-mono text-white">
-                        {isWhitelistedFounder
-                          ? "∞ / ∞ / ∞"
-                          : `${u.simulations_remaining} / ${u.interviews_remaining} / ${u.focus_groups_remaining}`}
-                      </td>
-                      <td className="py-3 pr-3 font-mono text-[11px] text-[#9a9aa3]">
-                        {u.total_simulations} sim &bull; {u.total_interviews} chat &bull;{" "}
-                        {u.total_focus_groups} fg
-                      </td>
-                      <td className="py-3">
-                        <div className="flex flex-wrap gap-1.5">
-                          {[10, 50, 500].map((amt) => (
-                            <button
-                              key={amt}
-                              type="button"
-                              onClick={() =>
-                                moderateUser(u.user_id, {
-                                  add_simulations: amt,
-                                  add_interviews: amt * 2,
-                                  add_focus_groups: Math.max(1, Math.floor(amt / 5)),
-                                })
-                              }
-                              className="cursor-pointer rounded-full border border-[#D4AF37]/30 px-2.5 py-1 font-mono text-[10px] text-[#f3d97d] hover:bg-[#D4AF37]/15"
-                            >
-                              +{amt}
-                            </button>
-                          ))}
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setCreditTarget(u);
-                              setCustomSim(String(u.simulations_remaining));
-                              setCustomChat(String(u.interviews_remaining));
-                              setCustomFg(String(u.focus_groups_remaining));
-                            }}
-                            className="cursor-pointer rounded-full border border-white/15 px-2.5 py-1 text-[10px] text-white hover:bg-white/10"
-                          >
-                            Custom
-                          </button>
-                          {!isSelf && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                moderateUser(u.user_id, { is_suspended: !u.is_suspended })
-                              }
-                              className={`cursor-pointer rounded-full border px-2.5 py-1 text-[10px] font-semibold ${
-                                u.is_suspended
-                                  ? "border-emerald-400/35 text-emerald-300 hover:bg-emerald-500/15"
-                                  : "border-red-400/35 text-red-300 hover:bg-red-500/15"
-                              }`}
-                            >
-                              {u.is_suspended ? "Unsuspend" : "Suspend"}
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          )}
-        </div>
-      </section>
+      {/* MAIN CONTAINER */}
+      <div className="mx-auto w-full max-w-[1800px] space-y-10 px-5 pt-8 pb-20 sm:px-8 md:px-[82px]">
+        {/* APOGEE HERO SECTION */}
+        <section
+          id="overview"
+          className="flex flex-col gap-10 py-6 lg:flex-row lg:items-center lg:justify-between lg:gap-12"
+        >
+          {/* Left Copy Block */}
+          <div className="max-w-[593px]">
+            <Animate delay={200} direction="up">
+              <div className="mb-5 inline-flex items-center gap-2.5 rounded-[11px] bg-[rgba(10,7,7,0.35)] px-3.5 py-2 backdrop-blur-[17px]">
+                {avatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={avatarUrl}
+                    alt={founderName}
+                    referrerPolicy="no-referrer"
+                    className="h-6 w-6 rounded-full border border-white/25 object-cover"
+                  />
+                ) : (
+                  <div className="flex h-6 w-6 items-center justify-center rounded-full bg-white/15 text-[11px] font-[450] text-white">
+                    {(founderName || founderEmail || "F")[0].toUpperCase()}
+                  </div>
+                )}
+                <span className="text-[13px] font-[450] text-white/90">
+                  {founderName || founderEmail.split("@")[0]} &bull; Vault Unlocked
+                </span>
+              </div>
+            </Animate>
 
-      {/* 5. IMMUTABLE ADMIN SECURITY AUDIT LOG FEED */}
-      <section className="rounded-2xl border border-[#D4AF37]/25 bg-[#090806]/90 p-5">
-        <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-white">
-          <Activity className="h-4 w-4 text-[#D4AF37]" />
-          <span>Security &amp; Administrative Audit Log Feed</span>
-        </div>
-        <div className="max-h-64 space-y-1.5 overflow-y-auto font-mono text-[11px] text-[#9a9aa3]">
-          {logs.length === 0
-            ? "No audit events recorded yet."
-            : logs.map((l) => (
-                <div
-                  key={String(l.id)}
-                  className="flex flex-wrap items-center justify-between gap-2 border-b border-white/5 py-1.5"
+            <Animate delay={300} direction="up">
+              <h1 className="mb-5 text-[36px] leading-[0.95] font-normal text-white sm:mb-8 sm:text-[52px] md:text-[64px] lg:text-[72px]">
+                Elevate platform intelligence &amp; control
+              </h1>
+            </Animate>
+
+            <Animate delay={450} direction="up">
+              <p className="mb-7 max-w-[390px] text-[16px] leading-[1.3] font-[450] text-white/80 sm:mb-10 sm:text-[18px] md:text-[20px]">
+                Real-time user governance, subscription tiers, and neural engine telemetry built for AARU founders
+              </p>
+            </Animate>
+
+            <Animate delay={600} direction="up">
+              <div className="flex flex-wrap gap-3 sm:gap-4">
+                <button
+                  type="button"
+                  onClick={loadCommandCenter}
+                  className="h-[46px] cursor-pointer rounded-[12px] bg-[#E9E9E9] px-5 text-[14px] leading-[15.5px] font-[450] text-[#0A0707] transition-opacity hover:opacity-90 sm:h-[51px] sm:px-[27px] sm:text-[15.5px]"
                 >
-                  <span>
-                    <b className="text-[#f3d97d]">{String(l.action)}</b> &bull; actor:{" "}
-                    {String(l.actor_id || "system").slice(0, 8)} &bull;{" "}
-                    <code className="text-[#c5c5ce]">{JSON.stringify(l.metadata)}</code>
-                  </span>
-                  <span className="text-[10px] text-[#73737d]">
-                    {String(l.created_at || "").slice(0, 19)}
-                  </span>
+                  Refresh telemetry
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPwError("");
+                    setPwDrawerOpen(true);
+                  }}
+                  className="h-[46px] cursor-pointer rounded-[12px] border border-white px-5 text-[14px] leading-[15.5px] font-[450] text-white transition-opacity hover:opacity-80 sm:h-[51px] sm:px-[27px] sm:text-[15.5px]"
+                >
+                  Manage vault passcode
+                </button>
+              </div>
+            </Animate>
+          </div>
+
+          {/* Right Apogee Glassmorphic Stat Card */}
+          <Animate delay={750} direction="scale" className="mx-auto w-full max-w-[405px] lg:mx-0">
+            <div className="w-full rounded-[24px] bg-[rgba(17,16,15,0.35)] p-5 pb-5 backdrop-blur-[20px] sm:rounded-[33px] sm:p-8 sm:pb-6">
+              <p className="mb-3 text-[16px] leading-[20px] font-[450] text-white sm:mb-4 sm:text-[20px]">
+                Simulations Executed
+              </p>
+              <p className="mb-2 sm:mb-3">
+                <span className="text-[28px] leading-[1] font-[450] text-white sm:text-[46px]">
+                  {summary.total_simulations_executed.toLocaleString("en-IN")}
+                </span>
+                <span className="text-[28px] leading-[1] font-[450] text-white/20 sm:text-[46px]">
+                  .00
+                </span>
+              </p>
+              <div className="mb-6 flex items-center gap-[10px] sm:mb-8">
+                <span className="rounded-[6px] bg-white/20 px-[6px] py-[7px] text-[12px] leading-[14px] font-[450] text-white sm:text-[14px]">
+                  +{growthPct}%
+                </span>
+                <span className="text-[12px] leading-[14px] font-[450] text-white/80 opacity-70 sm:text-[14px]">
+                  {summary.active_paid_subscriptions} paid of {summary.total_users} accounts
+                </span>
+              </div>
+
+              <div className="relative">
+                <div className="flex h-[80px] items-end gap-[1.5px] sm:h-[100px]">
+                  {BAR_HEIGHTS.map((h, i) => {
+                    const isProjected = i >= 28;
+                    const heightPercent = (h / maxBarHeight) * 100;
+                    return (
+                      <div
+                        key={i}
+                        className="apogee-bar-grow flex-1 origin-bottom rounded-[0.5px]"
+                        style={{
+                          height: `${heightPercent}%`,
+                          backgroundColor: isProjected ? "rgba(255,255,255,0.1)" : "white",
+                          animationDelay: `${950 + i * 25}ms`,
+                        }}
+                      />
+                    );
+                  })}
                 </div>
+                <div className="pointer-events-none absolute inset-0">
+                  {[0, 1, 2, 3, 4].map((i) => (
+                    <div
+                      key={i}
+                      className="absolute top-0 bottom-0 w-px bg-white/10"
+                      style={{ left: `${((i + 1) / 5) * 100}%` }}
+                    />
+                  ))}
+                </div>
+                <div className="mt-3 flex justify-between">
+                  {["10:00", "12:00", "14:00", "16:00", "16:00"].map((label, i) => (
+                    <span
+                      key={i}
+                      className="text-[9px] leading-[10px] font-[450] text-white/80 sm:text-[10px]"
+                      style={{ opacity: i >= 3 ? 0.4 : 1 }}
+                    >
+                      {label}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </Animate>
+        </section>
+
+        {statusBanner && (
+          <div className="rounded-[12px] border border-emerald-400/30 bg-emerald-500/15 px-4 py-3 text-[13px] font-[450] text-emerald-200 backdrop-blur-[17px]">
+            {statusBanner}
+          </div>
+        )}
+        {errorMsg && (
+          <div className="rounded-[12px] border border-red-400/30 bg-red-500/15 px-4 py-3 text-[13px] font-[450] text-red-200 backdrop-blur-[17px]">
+            {errorMsg}
+          </div>
+        )}
+
+        {/* KPI OVERVIEW STRIP */}
+        <section className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+          {[
+            { label: "Total Accounts", value: summary.total_users },
+            { label: "Paid Subscribers", value: summary.active_paid_subscriptions },
+            { label: "Simulations Run", value: summary.total_simulations_executed },
+            { label: "Credits Circulating", value: summary.total_credits_circulating },
+          ].map((kpi) => (
+            <div
+              key={kpi.label}
+              className="rounded-[20px] border border-white/[0.06] bg-[rgba(17,16,15,0.45)] p-5 backdrop-blur-[20px]"
+            >
+              <div className="text-[12px] font-[450] text-white/60">{kpi.label}</div>
+              <div className="mt-2 text-[28px] leading-none font-[450] text-white">
+                {kpi.value}
+              </div>
+            </div>
+          ))}
+          <div className="rounded-[20px] border border-white/[0.06] bg-[rgba(17,16,15,0.45)] p-5 backdrop-blur-[20px]">
+            <div className="text-[12px] font-[450] text-white/60">FastAPI AI Engine</div>
+            <div className="mt-3 flex items-center gap-2 text-[15px] font-[450]">
+              <span
+                className={`h-2.5 w-2.5 rounded-full ${
+                  engineHealth?.online
+                    ? "bg-emerald-400 shadow-[0_0_8px_#34d399]"
+                    : "bg-red-400 shadow-[0_0_8px_#f87171]"
+                }`}
+              />
+              <span className={engineHealth?.online ? "text-white" : "text-red-300"}>
+                {engineHealth?.online ? "ONLINE" : "OFFLINE"}
+              </span>
+            </div>
+          </div>
+        </section>
+
+        {/* NEURAL ENGINE & CONTINUOUS LEARNING */}
+        <section
+          id="engine"
+          className="rounded-[24px] border border-white/[0.06] bg-[rgba(17,16,15,0.45)] p-6 backdrop-blur-[20px] sm:rounded-[33px] sm:p-8"
+        >
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-2.5 text-[18px] font-[450] text-white">
+              <Cpu className="h-5 w-5 text-white/80" />
+              <span>Two-Tower Neural Net &amp; Continuous Learning</span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                disabled={retrainingMode !== null}
+                onClick={() => handleRetrainAction("reset_base")}
+                className="inline-flex h-[40px] cursor-pointer items-center gap-1.5 rounded-[11px] border border-white/25 px-4 text-[13px] font-[450] text-white transition-colors hover:bg-white/10 disabled:opacity-50"
+              >
+                <RotateCcw
+                  className={`h-3.5 w-3.5 ${retrainingMode === "reset_base" ? "animate-spin" : ""}`}
+                />
+                <span>{retrainingMode === "reset_base" ? "Resetting..." : "Reset Base Weights"}</span>
+              </button>
+              <button
+                type="button"
+                disabled={retrainingMode !== null}
+                onClick={() => handleRetrainAction("retrain")}
+                className="inline-flex h-[40px] cursor-pointer items-center gap-1.5 rounded-[11px] bg-[#E9E9E9] px-4 text-[13px] font-[450] text-[#0A0707] transition-colors hover:bg-white disabled:opacity-50"
+              >
+                <Sparkles
+                  className={`h-3.5 w-3.5 ${retrainingMode === "retrain" ? "animate-pulse" : ""}`}
+                />
+                <span>{retrainingMode === "retrain" ? "Retraining..." : "Retrain Two-Tower"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={loadCommandCenter}
+                className="inline-flex h-[40px] cursor-pointer items-center gap-1.5 rounded-[11px] border border-white/20 px-4 text-[13px] font-[450] text-white/85 transition-colors hover:bg-white/10"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                <span>Refresh</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-3 lg:grid-cols-6">
+            {[
+              {
+                label: "Two-Tower Weights",
+                val: `${engineHealth?.two_tower_loaded ? "LOADED" : "UNAVAILABLE"} (${
+                  engineHealth?.device || "—"
+                })`,
+              },
+              {
+                label: "Model Params",
+                val: engineHealth?.total_model_parameters?.toLocaleString("en-IN") ?? "—",
+              },
+              {
+                label: "DuckDB Shards",
+                val: `${engineHealth?.parquet_shards_available ?? 0} Shards`,
+              },
+              {
+                label: "Queries Absorbed",
+                val: engineHealth?.continuous_learning?.total_queries_absorbed ?? 0,
+              },
+              {
+                label: "Online Grad Updates",
+                val: engineHealth?.continuous_learning?.online_gradient_updates ?? 0,
+              },
+              {
+                label: "Last Replay Loss",
+                val: engineHealth?.continuous_learning?.last_loss ?? 0,
+              },
+            ].map((item) => (
+              <div
+                key={item.label}
+                className="rounded-[14px] border border-white/[0.06] bg-[rgba(10,7,7,0.35)] p-3.5"
+              >
+                <div className="text-[11px] text-white/55">{item.label}</div>
+                <div className="mt-1.5 font-mono text-[13px] font-[450] text-white">{item.val}</div>
+              </div>
+            ))}
+          </div>
+
+          {(engineHealth?.continuous_learning?.recent_learned_concepts || []).length > 0 && (
+            <div className="mt-4 flex flex-wrap items-center gap-2 text-[12px]">
+              <span className="text-white/60">Recent Learned Concepts:</span>
+              {engineHealth?.continuous_learning?.recent_learned_concepts?.map((c, idx) => (
+                <span
+                  key={idx}
+                  className="rounded-[6px] bg-white/15 px-2.5 py-1 text-[11px] font-[450] text-white"
+                >
+                  {c}
+                </span>
               ))}
-        </div>
-      </section>
+            </div>
+          )}
+        </section>
+
+        {/* USER & SUBSCRIPTION CONTROL TABLE */}
+        <section
+          id="directory"
+          className="rounded-[24px] border border-white/[0.06] bg-[rgba(17,16,15,0.45)] p-6 backdrop-blur-[20px] sm:rounded-[33px] sm:p-8"
+        >
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+            <h2 className="text-[18px] font-[450] text-white">
+              User Accounts, Quotas &amp; Subscription Controls
+            </h2>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div className="relative">
+                <Search className="pointer-events-none absolute top-2.5 left-3 h-3.5 w-3.5 text-white/50" />
+                <input
+                  value={searchQ}
+                  onChange={(e) => setSearchQ(e.target.value)}
+                  placeholder="Search name, email, company..."
+                  className="rounded-[11px] border border-white/15 bg-[rgba(10,7,7,0.4)] py-2 pr-3 pl-8 text-xs text-white outline-none placeholder:text-white/40 focus:border-white/45"
+                />
+              </div>
+
+              <select
+                value={tierFilter}
+                onChange={(e) => setTierFilter(e.target.value)}
+                className="rounded-[11px] border border-white/15 bg-[#0e101c] px-3 py-2 text-xs text-white outline-none"
+              >
+                <option value="all">All Plans</option>
+                <option value="free">Free</option>
+                <option value="pro">Pro</option>
+                <option value="business">Business</option>
+                <option value="enterprise">Enterprise</option>
+              </select>
+
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="rounded-[11px] border border-white/15 bg-[#0e101c] px-3 py-2 text-xs text-white outline-none"
+              >
+                <option value="all">All Status</option>
+                <option value="active">Active</option>
+                <option value="suspended">Suspended</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            {loading ? (
+              <p className="py-6 text-xs text-white/60">Loading tenant directory...</p>
+            ) : (
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-white/10 text-[11px] uppercase tracking-wider text-white/50">
+                  <tr>
+                    <th className="py-3 pr-3 font-[450]">Account</th>
+                    <th className="py-3 pr-3 font-[450]">Role &amp; Status</th>
+                    <th className="py-3 pr-3 font-[450]">Subscription Tier</th>
+                    <th className="py-3 pr-3 font-[450]">Credits (Sim / Chat / FG)</th>
+                    <th className="py-3 pr-3 font-[450]">Usage</th>
+                    <th className="py-3 font-[450]">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/[0.06]">
+                  {users.map((u) => {
+                    const isSelf = u.user_id === founderId;
+                    const isWhitelistedFounder =
+                      u.email.toLowerCase() === "raaylucifer1@gmail.com" ||
+                      u.email.toLowerCase() === "kumarikashish627@gmail.com";
+                    return (
+                      <tr key={u.user_id} className="hover:bg-white/[0.03]">
+                        <td className="py-3.5 pr-3">
+                          <div className="flex items-center gap-2 font-[450] text-white">
+                            <span>{u.email}</span>
+                            {isWhitelistedFounder && (
+                              <span className="rounded-[6px] bg-white/20 px-2 py-0.5 text-[10px] font-[450] text-white">
+                                FOUNDER UNLIMITED
+                              </span>
+                            )}
+                          </div>
+                          <div className="mt-0.5 text-[11px] text-white/50">
+                            {u.full_name || "—"} {u.company_name ? `• ${u.company_name}` : ""}
+                          </div>
+                        </td>
+                        <td className="py-3.5 pr-3">
+                          <select
+                            disabled={isSelf || !isWhitelistedFounder}
+                            value={u.system_role}
+                            onChange={(e) =>
+                              moderateUser(u.user_id, { system_role: e.target.value })
+                            }
+                            className="rounded-[8px] border border-white/15 bg-[#0e101c] px-2 py-1 text-[11px] text-white disabled:opacity-60"
+                          >
+                            <option value="user">user</option>
+                            {isWhitelistedFounder && (
+                              <option value="founder_admin">founder_admin</option>
+                            )}
+                          </select>
+                          <div
+                            className={`mt-1 font-mono text-[10px] ${
+                              u.is_suspended ? "text-red-300" : "text-emerald-300"
+                            }`}
+                          >
+                            {u.is_suspended ? "SUSPENDED" : "ACTIVE"}
+                          </div>
+                        </td>
+                        <td className="py-3.5 pr-3">
+                          {isWhitelistedFounder ? (
+                            <span className="inline-block rounded-[8px] bg-white/15 px-2.5 py-1 text-[11px] font-[450] text-white">
+                              Bypassed (Unlimited)
+                            </span>
+                          ) : (
+                            <select
+                              value={u.plan_tier === "founder_pro" ? "pro" : u.plan_tier}
+                              onChange={(e) =>
+                                moderateUser(u.user_id, { plan_tier: e.target.value })
+                              }
+                              className="rounded-[8px] border border-white/15 bg-[#0e101c] px-2 py-1 text-xs text-white"
+                            >
+                              <option value="free">Free (2 sim)</option>
+                              <option value="pro">Pro (25 sim)</option>
+                              <option value="business">Business (100 sim)</option>
+                              <option value="enterprise">Enterprise (500 sim)</option>
+                            </select>
+                          )}
+                        </td>
+                        <td className="py-3.5 pr-3 font-mono text-white">
+                          {isWhitelistedFounder
+                            ? "∞ / ∞ / ∞"
+                            : `${u.simulations_remaining} / ${u.interviews_remaining} / ${u.focus_groups_remaining}`}
+                        </td>
+                        <td className="py-3.5 pr-3 font-mono text-[11px] text-white/60">
+                          {u.total_simulations} sim &bull; {u.total_interviews} chat &bull;{" "}
+                          {u.total_focus_groups} fg
+                        </td>
+                        <td className="py-3.5">
+                          <div className="flex flex-wrap gap-1.5">
+                            {[10, 50, 500].map((amt) => (
+                              <button
+                                key={amt}
+                                type="button"
+                                onClick={() =>
+                                  moderateUser(u.user_id, {
+                                    add_simulations: amt,
+                                    add_interviews: amt * 2,
+                                    add_focus_groups: Math.max(1, Math.floor(amt / 5)),
+                                  })
+                                }
+                                className="cursor-pointer rounded-[8px] border border-white/20 px-2.5 py-1 font-mono text-[10px] text-white/90 transition-colors hover:bg-white/10"
+                              >
+                                +{amt}
+                              </button>
+                            ))}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCreditTarget(u);
+                                setCustomSim(String(u.simulations_remaining));
+                                setCustomChat(String(u.interviews_remaining));
+                                setCustomFg(String(u.focus_groups_remaining));
+                              }}
+                              className="cursor-pointer rounded-[8px] border border-white/20 px-2.5 py-1 text-[10px] text-white transition-colors hover:bg-white/10"
+                            >
+                              Custom
+                            </button>
+                            {!isSelf && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  moderateUser(u.user_id, { is_suspended: !u.is_suspended })
+                                }
+                                className={`cursor-pointer rounded-[8px] border px-2.5 py-1 text-[10px] font-[450] transition-colors ${
+                                  u.is_suspended
+                                    ? "border-emerald-400/35 text-emerald-300 hover:bg-emerald-500/15"
+                                    : "border-red-400/35 text-red-300 hover:bg-red-500/15"
+                                }`}
+                              >
+                                {u.is_suspended ? "Unsuspend" : "Suspend"}
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </section>
+
+        {/* IMMUTABLE ADMIN SECURITY AUDIT LOG FEED */}
+        <section
+          id="audit"
+          className="rounded-[24px] border border-white/[0.06] bg-[rgba(17,16,15,0.45)] p-6 backdrop-blur-[20px] sm:rounded-[33px] sm:p-8"
+        >
+          <div className="mb-4 flex items-center gap-2.5 text-[18px] font-[450] text-white">
+            <Activity className="h-5 w-5 text-white/80" />
+            <span>Security &amp; Administrative Audit Log Feed</span>
+          </div>
+          <div className="max-h-64 space-y-1.5 overflow-y-auto font-mono text-[11px] text-white/65">
+            {logs.length === 0
+              ? "No audit events recorded yet."
+              : logs.map((l) => (
+                  <div
+                    key={String(l.id)}
+                    className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] py-2"
+                  >
+                    <span>
+                      <b className="font-[450] text-white">{String(l.action)}</b> &bull; actor:{" "}
+                      {String(l.actor_id || "system").slice(0, 8)} &bull;{" "}
+                      <code className="text-white/75">{JSON.stringify(l.metadata)}</code>
+                    </span>
+                    <span className="text-[10px] text-white/45">
+                      {String(l.created_at || "").slice(0, 19)}
+                    </span>
+                  </div>
+                ))}
+          </div>
+        </section>
+      </div>
 
       {/* CUSTOM CREDIT MODAL */}
       {creditTarget && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#080A19]/80 p-4 backdrop-blur-[24px]"
           onClick={() => setCreditTarget(null)}
         >
           <div
-            className="w-full max-w-sm rounded-2xl border border-[#D4AF37]/40 bg-[#080807] p-6"
+            className="w-full max-w-sm rounded-[24px] border border-white/10 bg-[rgba(17,16,15,0.85)] p-6 backdrop-blur-[30px]"
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 className="text-sm font-semibold text-[#f3d97d]">
+            <h3 className="text-[16px] font-[450] text-white">
               Set Credits for {creditTarget.email}
             </h3>
             <div className="mt-4 space-y-3 text-xs">
               <div>
-                <label className="mb-1 block text-[#9a9aa3]">Simulations Remaining</label>
+                <label className="mb-1 block text-white/70">Simulations Remaining</label>
                 <input
                   type="number"
                   min={0}
                   value={customSim}
                   onChange={(e) => setCustomSim(e.target.value)}
-                  className="w-full rounded-xl border border-[#D4AF37]/30 bg-[#110f0a] px-3 py-2 text-white"
+                  className="w-full rounded-[12px] border border-white/15 bg-[rgba(10,7,7,0.5)] px-3 py-2 text-white outline-none focus:border-white/50"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[#9a9aa3]">Interviews Remaining</label>
+                <label className="mb-1 block text-white/70">Interviews Remaining</label>
                 <input
                   type="number"
                   min={0}
                   value={customChat}
                   onChange={(e) => setCustomChat(e.target.value)}
-                  className="w-full rounded-xl border border-[#D4AF37]/30 bg-[#110f0a] px-3 py-2 text-white"
+                  className="w-full rounded-[12px] border border-white/15 bg-[rgba(10,7,7,0.5)] px-3 py-2 text-white outline-none focus:border-white/50"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[#9a9aa3]">Focus Groups Remaining</label>
+                <label className="mb-1 block text-white/70">Focus Groups Remaining</label>
                 <input
                   type="number"
                   min={0}
                   value={customFg}
                   onChange={(e) => setCustomFg(e.target.value)}
-                  className="w-full rounded-xl border border-[#D4AF37]/30 bg-[#110f0a] px-3 py-2 text-white"
+                  className="w-full rounded-[12px] border border-white/15 bg-[rgba(10,7,7,0.5)] px-3 py-2 text-white outline-none focus:border-white/50"
                 />
               </div>
             </div>
-            <div className="mt-5 flex justify-end gap-2">
+            <div className="mt-5 flex justify-end gap-2.5">
               <button
                 type="button"
                 onClick={() => setCreditTarget(null)}
-                className="cursor-pointer rounded-full border border-white/15 px-4 py-1.5 text-xs text-white"
+                className="cursor-pointer rounded-[12px] border border-white/25 px-4 py-2 text-xs font-[450] text-white hover:bg-white/5"
               >
                 Cancel
               </button>
@@ -730,7 +1037,7 @@ export default function AdminClient({
                     focus_groups_remaining: Math.max(0, Number(customFg) || 0),
                   });
                 }}
-                className="cursor-pointer rounded-full bg-[#D4AF37] px-4 py-1.5 text-xs font-bold text-[#050505]"
+                className="cursor-pointer rounded-[12px] bg-[#E9E9E9] px-5 py-2 text-xs font-[450] text-[#0A0707] hover:bg-white"
               >
                 Apply Quota
               </button>
@@ -742,45 +1049,45 @@ export default function AdminClient({
       {/* FOUNDER SECURITY & CREDENTIALS DRAWER */}
       {pwDrawerOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#080A19]/80 p-4 backdrop-blur-[24px]"
           onClick={() => setPwDrawerOpen(false)}
         >
           <div
-            className="w-full max-w-md rounded-2xl border border-[#D4AF37]/45 bg-[#080807] p-6"
+            className="w-full max-w-md rounded-[24px] border border-white/10 bg-[rgba(17,16,15,0.85)] p-6 backdrop-blur-[30px]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="mb-4 flex items-center justify-between border-b border-[#D4AF37]/20 pb-3">
-              <div className="flex items-center gap-2 text-sm font-semibold text-[#f3d97d]">
-                <KeyRound className="h-4 w-4 text-[#D4AF37]" />
-                <span>Founder Security &amp; Credentials</span>
+            <div className="mb-4 flex items-center justify-between border-b border-white/10 pb-3">
+              <div className="flex items-center gap-2 text-[15px] font-[450] text-white">
+                <KeyRound className="h-4 w-4 text-white/80" />
+                <span>Founder Security &amp; Passcode</span>
               </div>
               <button
                 type="button"
                 onClick={() => setPwDrawerOpen(false)}
-                className="cursor-pointer text-[#8e8e98] hover:text-white"
+                className="cursor-pointer text-white/60 hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
             {pwError && (
-              <div className="mb-3 rounded-xl border border-red-400/35 bg-red-500/10 px-3 py-2 text-xs text-red-300">
+              <div className="mb-3 rounded-[12px] border border-red-400/35 bg-red-500/15 px-3 py-2 text-xs text-red-200">
                 {pwError}
               </div>
             )}
 
-            <form onSubmit={handlePasswordChange} className="space-y-3 text-xs">
+            <form onSubmit={handlePasswordChange} className="space-y-3.5 text-xs">
               <div>
-                <label className="mb-1 block font-mono text-[#D4AF37]">Current Passcode</label>
+                <label className="mb-1 block text-white/75">Current Passcode</label>
                 <GoldPasswordInput
                   required
                   value={curPw}
                   onChange={(e) => setCurPw(e.target.value)}
-                  inputClassName="rounded-xl border border-[#D4AF37]/30 bg-[#110f0a] px-3 py-2.5 text-white outline-none focus:border-[#D4AF37]"
+                  inputClassName="rounded-[12px] border border-white/15 bg-[rgba(10,7,7,0.5)] px-3 py-2.5 text-white outline-none focus:border-white/50"
                 />
               </div>
               <div>
-                <label className="mb-1 block font-mono text-[#D4AF37]">
+                <label className="mb-1 block text-white/75">
                   New Passcode (Min 10 chars, letter + number/symbol)
                 </label>
                 <GoldPasswordInput
@@ -788,33 +1095,31 @@ export default function AdminClient({
                   minLength={10}
                   value={newPw}
                   onChange={(e) => setNewPw(e.target.value)}
-                  inputClassName="rounded-xl border border-[#D4AF37]/30 bg-[#110f0a] px-3 py-2.5 text-white outline-none focus:border-[#D4AF37]"
+                  inputClassName="rounded-[12px] border border-white/15 bg-[rgba(10,7,7,0.5)] px-3 py-2.5 text-white outline-none focus:border-white/50"
                 />
               </div>
               <div>
-                <label className="mb-1 block font-mono text-[#D4AF37]">
-                  Confirm New Passcode
-                </label>
+                <label className="mb-1 block text-white/75">Confirm New Passcode</label>
                 <GoldPasswordInput
                   required
                   minLength={10}
                   value={confPw}
                   onChange={(e) => setConfPw(e.target.value)}
-                  inputClassName="rounded-xl border border-[#D4AF37]/30 bg-[#110f0a] px-3 py-2.5 text-white outline-none focus:border-[#D4AF37]"
+                  inputClassName="rounded-[12px] border border-white/15 bg-[rgba(10,7,7,0.5)] px-3 py-2.5 text-white outline-none focus:border-white/50"
                 />
               </div>
-
               <button
                 type="submit"
                 disabled={pwSaving}
-                className="mt-2 w-full cursor-pointer rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#f3d97d] px-4 py-2.5 text-xs font-bold text-[#050505]"
+                className="flex h-[46px] w-full cursor-pointer items-center justify-center gap-2 rounded-[12px] bg-[#E9E9E9] px-5 text-[14px] font-[450] text-[#0A0707] transition-colors hover:bg-white disabled:opacity-50"
               >
-                {pwSaving ? "Rotating Salted Scrypt Hash..." : "Update Personal Passcode"}
+                <Lock className="h-3.5 w-3.5" />
+                <span>{pwSaving ? "Updating..." : "Update Personal Passcode"}</span>
               </button>
             </form>
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }
