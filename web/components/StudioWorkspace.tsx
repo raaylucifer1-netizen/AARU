@@ -7,7 +7,9 @@ import {
   Activity,
   ArrowLeft,
   ArrowRight,
+  ArrowUp,
   CheckCircle2,
+  ChevronDown,
   ChevronUp,
   Cpu,
   Database,
@@ -15,15 +17,21 @@ import {
   History,
   LogOut,
   MessageSquare,
+  Moon,
   PanelLeftClose,
   PanelLeftOpen,
+  Paperclip,
   Send,
   Shield,
   Sparkles,
+  Sun,
   User,
   Users,
   X,
 } from "lucide-react";
+
+const LAKE_VIDEO_URL =
+  "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260826_124724_bc041163-d651-425f-aea3-2acc1efc2c96.mp4";
 import type {
   EngineToolId,
   FocusGroupRecord,
@@ -213,6 +221,29 @@ export default function StudioWorkspace({
 }: StudioWorkspaceProps) {
   // Collapsible Unstop/ChatGPT-style sidebar: expanded w-64 <-> minimized w-20 icon rail
   const [sidebarExpanded, setSidebarExpanded] = useState(true);
+  const [themeMode, setThemeMode] = useState<"dark" | "light">("dark");
+  const isLight = themeMode === "light";
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("aaru_theme_mode");
+      if (saved === "light" || saved === "dark") setThemeMode(saved);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  function toggleThemeMode() {
+    setThemeMode((prev) => {
+      const next = prev === "dark" ? "light" : "dark";
+      try {
+        window.localStorage.setItem("aaru_theme_mode", next);
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }
   const [activeTool, setActiveTool] = useState<EngineToolId>(initialTool);
   const [credits, setCredits] = useState<UsageCreditsRow>(initialCredits);
 
@@ -1303,332 +1334,309 @@ export default function StudioWorkspace({
 
   function renderProgressiveGuide() {
     const subOptions = SECTOR_SUBCATEGORIES[industry] || SECTOR_SUBCATEGORIES["Other / Emerging Category"];
+    const parsedCohort = Math.min(14700000, Math.max(1000, Math.round(Number(sampleSize) || 10000)));
+    const est = estimateCohortDuration(parsedCohort);
+    const pctComplete = simLoading
+      ? Math.min(95, Math.max(8, Math.round((simElapsedSec / Math.max(est.expectedSec, 1)) * 100)))
+      : 0;
+
+    const glassCardCls = isLight
+      ? "w-full rounded-[26px] bg-white/85 backdrop-blur-[26px] backdrop-saturate-[115%] shadow-[inset_0_0_0_1px_rgba(15,23,42,0.10),0_22px_60px_rgba(15,23,42,0.16)] text-[#111216] transition-colors"
+      : "w-full rounded-[26px] bg-[rgba(41,41,43,0.94)] backdrop-blur-[26px] backdrop-saturate-[112%] shadow-[inset_0_0_0_1px_rgba(214,228,255,0.14),0_22px_60px_rgba(0,0,0,0.34)] text-white transition-colors";
+
+    const chipCls = isLight
+      ? "inline-flex h-[30px] cursor-pointer items-center gap-1.5 rounded-[9px] border border-black/[0.08] bg-black/[0.04] px-3 text-[11px] font-medium text-[#3f3f46] transition hover:bg-black/[0.08] hover:text-[#111216]"
+      : "inline-flex h-[30px] cursor-pointer items-center gap-1.5 rounded-[9px] border border-white/[0.06] bg-gradient-to-b from-white/[0.09] via-white/[0.05] to-white/[0.038] px-3 text-[11px] font-medium text-[#909093] transition hover:from-white/[0.14] hover:to-white/[0.07] hover:text-[#d4d4d8]";
+
+    const handlePrimaryAdvance = () => {
+      if (stepIdx === 0) {
+        if (!productName.trim()) {
+          setSimError("Enter a product concept name first.");
+          return;
+        }
+        setSimError("");
+        goToStep(1);
+        return;
+      }
+      if (stepIdx < totalSteps - 1) {
+        setSimError("");
+        goToStep(stepIdx + 1);
+        return;
+      }
+      runMarketSimulation();
+    };
+
+    const stepHeading = [
+      "What product or concept would you like to test today?",
+      "Select brand, industry sector & segment.",
+      "Refine the product category label.",
+      "What is your target launch price?",
+      "How novel is it & who is it for?",
+      "Describe the core USP & cohort scale.",
+    ][stepIdx];
+
+    if (simLoading) {
+      return (
+        <div className="mx-auto flex min-h-[calc(100vh-8.5rem)] w-full max-w-[708px] flex-col items-center justify-center py-6">
+          <div className={`${glassCardCls} max-w-[460px] p-7 text-center`}>
+            <p className={`text-sm font-medium ${isLight ? "text-[#111216]" : "text-white"}`}>
+              Running simulation...
+            </p>
+            <div className={`mt-4 h-1.5 w-full overflow-hidden rounded-full ${isLight ? "bg-black/10" : "bg-white/10"}`}>
+              <div
+                className="h-full rounded-full transition-all duration-700"
+                style={{
+                  width: `${pctComplete}%`,
+                  background: "linear-gradient(163deg, #FBBC94 0%, #F49D70 46%, #E88654 100%)",
+                }}
+              />
+            </div>
+            <p className={`mt-2.5 font-mono text-[11px] ${isLight ? "text-[#52525b]" : "text-[#98999C]"}`}>
+              {formatElapsedClock(simElapsedSec)}
+            </p>
+          </div>
+        </div>
+      );
+    }
 
     return (
-      <div className="mx-auto flex min-h-[calc(100vh-8.5rem)] w-full max-w-2xl flex-col items-center justify-center py-6">
-        {/* ONE-QUESTION-AT-A-TIME CLEAN CHATGPT-STYLE CENTERED INTERFACE */}
+      <div className="mx-auto flex min-h-[calc(100vh-8.5rem)] w-full max-w-[708px] flex-col items-center justify-between py-6">
+        <div className="flex-1" />
+
+        {/* CENTERED FASTSHOT COMPOSER HERO */}
         <div
           ref={stepCardRef}
           onKeyDown={handleStepKeyDown}
           className="w-full text-center"
         >
-          {stepIdx > 0 && !simLoading && (
-            <div className="mb-4 flex items-center justify-center gap-2 text-[11px] font-medium tracking-wider text-[#7c7c86]">
-              <span>
-                {activeTool === "two_tower"
-                  ? "Two-Tower Concept Alignment"
-                  : "Simulation Setup"}
-              </span>
+          {stepIdx > 0 && (
+            <div className="mb-3 flex items-center justify-center gap-2 text-[11px] font-medium tracking-wide text-white/80 drop-shadow-[0_1px_8px_rgba(0,0,0,0.45)]">
+              <button
+                type="button"
+                onClick={() => goToStep(stepIdx - 1)}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-black/25 px-2.5 py-0.5 text-white/85 backdrop-blur-md transition hover:bg-black/40 hover:text-white"
+              >
+                <ArrowLeft className="h-3 w-3" />
+                <span>Back</span>
+              </button>
               <span>&bull;</span>
               <span>
-                {stepIdx + 1} / {totalSteps}
+                Step {stepIdx + 1} of {totalSteps}
               </span>
             </div>
           )}
 
+          <h2 className="mx-auto mb-7 max-w-[640px] text-[26px] leading-[1.12] font-[410] tracking-[0.0018em] text-white drop-shadow-[0_2px_22px_rgba(0,0,0,0.45)] sm:text-[34px]">
+            {stepHeading}
+          </h2>
+
           {simError && (
-            <div className="mx-auto mb-5 max-w-xl rounded-2xl border border-red-400/30 bg-red-500/10 px-4 py-2.5 text-left text-xs text-red-300">
+            <div className="mx-auto mb-4 max-w-[640px] rounded-2xl border border-red-400/35 bg-red-950/75 px-4 py-2.5 text-left text-xs text-red-200 backdrop-blur-md">
               {simError}
             </div>
           )}
 
-          {stepIdx === 0 && (
-            <div className="mx-auto -mt-4 w-full max-w-xl">
-              <h2 className="text-2xl font-medium tracking-tight text-white">
-                What product or concept would you like to test today?
-              </h2>
-              <div className="mt-4 flex items-center gap-2 rounded-full border border-white/15 bg-[#141418] px-5 py-2.5 shadow-[0_8px_32px_rgba(0,0,0,0.45)] focus-within:border-white/35">
+          {/* FASTSHOT GLASS COMPOSER CARD */}
+          <div className={`${glassCardCls} text-left`}>
+            {/* Top Band: Active Step Input */}
+            <div className="px-6 pt-5 pb-3">
+              {stepIdx === 0 && (
                 <input
                   autoFocus
                   type="text"
                   value={productName}
                   onChange={(e) => setProductName(e.target.value)}
-                  placeholder="Describe a product concept (e.g. Zero-Sugar Millet Cold Brew)..."
-                  className="w-full bg-transparent text-sm text-white placeholder-[#72727c] outline-none"
+                  placeholder="Build a fintech tracking app or zero-sugar millet cold brew..."
+                  className={`w-full bg-transparent text-[14px] leading-[1.4] outline-none ${
+                    isLight
+                      ? "text-[#111216] placeholder-[#71717a]"
+                      : "text-white placeholder-[#8B8C8E]"
+                  }`}
                 />
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (!productName.trim()) {
-                      setSimError("Enter a product concept name first.");
-                      return;
-                    }
-                    setSimError("");
-                    goToStep(1);
-                  }}
-                  aria-label="Next step"
-                  className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white text-[#050505] transition hover:bg-[#e5e5ea]"
-                >
-                  <ArrowRight className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-          )}
+              )}
 
-          {stepIdx === 1 && (
-            <div className="mx-auto w-full max-w-xl">
-              <h2 className="text-3xl font-medium tracking-tight text-white">
-                Sector &amp; brand context.
-              </h2>
-              <p className="mt-2 text-sm text-[#8e8e98]">
-                Select the industry sector, target segment, and brand name.
-              </p>
-
-              <div className="mt-6 rounded-3xl border border-white/15 bg-[#141418] p-4 text-left shadow-[0_8px_32px_rgba(0,0,0,0.45)]">
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div>
-                    <label className="mb-1 block px-1 text-[11px] font-medium text-[#8e8e98]">
-                      Industry Sector
-                    </label>
-                    <select
-                      value={industry}
-                      onChange={(e) => {
-                        const nextInd = e.target.value;
-                        setIndustry(nextInd);
-                        setIndustryPicked(true);
-                        const firstSub = SECTOR_SUBCATEGORIES[nextInd]?.[0];
-                        if (firstSub) setCategory(firstSub);
-                      }}
-                      className="w-full rounded-2xl border border-white/10 bg-[#1c1c22] px-3.5 py-2.5 text-sm text-white outline-none focus:border-white/35"
-                    >
-                      {INDUSTRIES.map((ind) => (
-                        <option key={ind} value={ind}>
-                          {ind}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  {industryPicked && (
-                    <div ref={subOptionRef}>
-                      <label className="mb-1 block px-1 text-[11px] font-medium text-[#8e8e98]">
-                        Target Segment
+              {stepIdx === 1 && (
+                <div className="space-y-3">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <label className={`mb-1 block text-[11px] font-medium ${isLight ? "text-[#52525b]" : "text-[#98999C]"}`}>
+                        Industry Sector
                       </label>
                       <select
-                        value={subOptions.includes(category) ? category : subOptions[0]}
-                        onChange={(e) => setCategory(e.target.value)}
-                        className="w-full rounded-2xl border border-white/10 bg-[#1c1c22] px-3.5 py-2.5 text-sm text-white outline-none focus:border-white/35"
+                        value={industry}
+                        onChange={(e) => {
+                          const nextInd = e.target.value;
+                          setIndustry(nextInd);
+                          setIndustryPicked(true);
+                          const firstSub = SECTOR_SUBCATEGORIES[nextInd]?.[0];
+                          if (firstSub) setCategory(firstSub);
+                        }}
+                        className={`w-full rounded-xl border px-3 py-2 text-xs outline-none ${
+                          isLight
+                            ? "border-black/15 bg-white text-[#111216]"
+                            : "border-white/12 bg-[#1c1c20] text-white"
+                        }`}
                       >
-                        {subOptions.map((sub) => (
-                          <option key={sub} value={sub}>
-                            {sub}
+                        {INDUSTRIES.map((ind) => (
+                          <option key={ind} value={ind}>
+                            {ind}
                           </option>
                         ))}
                       </select>
                     </div>
-                  )}
-                </div>
-
-                <div className="mt-3 flex items-center gap-2 rounded-2xl border border-white/10 bg-[#1c1c22] px-4 py-2 focus-within:border-white/35">
+                    {industryPicked && (
+                      <div ref={subOptionRef}>
+                        <label className={`mb-1 block text-[11px] font-medium ${isLight ? "text-[#52525b]" : "text-[#98999C]"}`}>
+                          Target Segment
+                        </label>
+                        <select
+                          value={subOptions.includes(category) ? category : subOptions[0]}
+                          onChange={(e) => setCategory(e.target.value)}
+                          className={`w-full rounded-xl border px-3 py-2 text-xs outline-none ${
+                            isLight
+                              ? "border-black/15 bg-white text-[#111216]"
+                              : "border-white/12 bg-[#1c1c20] text-white"
+                          }`}
+                        >
+                          {subOptions.map((sub) => (
+                            <option key={sub} value={sub}>
+                              {sub}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+                  </div>
                   <input
                     type="text"
                     value={brand}
                     onChange={(e) => setBrand(e.target.value)}
                     placeholder="Brand name (e.g. Aaru India)"
-                    className="w-full bg-transparent text-sm text-white placeholder-[#72727c] outline-none"
+                    className={`w-full rounded-xl border px-3 py-2 text-xs outline-none ${
+                      isLight
+                        ? "border-black/15 bg-white text-[#111216] placeholder-[#71717a]"
+                        : "border-white/12 bg-[#1c1c20] text-white placeholder-[#8B8C8E]"
+                    }`}
                   />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSimError("");
-                      goToStep(2);
-                    }}
-                    aria-label="Next step"
-                    className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white text-[#050505] transition hover:bg-[#e5e5ea]"
-                  >
-                    <ArrowRight className="h-4 w-4" />
-                  </button>
                 </div>
-              </div>
-            </div>
-          )}
+              )}
 
-          {stepIdx === 2 && (
-            <div className="mx-auto w-full max-w-xl">
-              <h2 className="text-3xl font-medium tracking-tight text-white">
-                Refine the category label.
-              </h2>
-              <p className="mt-2 text-sm text-[#8e8e98]">
-                Used by the Stage-1 Predictor and Two-Tower product encoder.
-              </p>
-              <div className="mt-6 flex items-center gap-2 rounded-full border border-white/15 bg-[#141418] px-5 py-2.5 shadow-[0_8px_32px_rgba(0,0,0,0.45)] focus-within:border-white/35">
+              {stepIdx === 2 && (
                 <input
                   autoFocus
                   type="text"
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
                   placeholder="e.g. Functional RTD Beverages"
-                  className="w-full bg-transparent text-sm text-white placeholder-[#72727c] outline-none"
+                  className={`w-full bg-transparent text-[14px] leading-[1.4] outline-none ${
+                    isLight
+                      ? "text-[#111216] placeholder-[#71717a]"
+                      : "text-white placeholder-[#8B8C8E]"
+                  }`}
                 />
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSimError("");
-                    goToStep(3);
-                  }}
-                  aria-label="Next step"
-                  className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white text-[#050505] transition hover:bg-[#e5e5ea]"
-                >
-                  <ArrowRight className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-          )}
+              )}
 
-          {stepIdx === 3 && (
-            <div className="mx-auto w-full max-w-xl">
-              <h2 className="text-3xl font-medium tracking-tight text-white">
-                Target launch price?
-              </h2>
-              <p className="mt-2 text-sm text-[#8e8e98]">
-                Evaluates affordability &amp; EMI elasticity across Tier-1, Tier-2, and Tier-3 households.
-              </p>
-              <div className="mt-6 flex items-center gap-2 rounded-full border border-white/15 bg-[#141418] px-5 py-2.5 shadow-[0_8px_32px_rgba(0,0,0,0.45)] focus-within:border-white/35">
-                <span className="text-sm font-medium text-[#8e8e98]">₹</span>
-                <input
-                  autoFocus
-                  type="number"
-                  min={1}
-                  value={priceInr}
-                  onChange={(e) => setPriceInr(e.target.value)}
-                  placeholder="499"
-                  className="w-full bg-transparent text-base font-medium text-white placeholder-[#72727c] outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSimError("");
-                    goToStep(4);
-                  }}
-                  aria-label="Next step"
-                  className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white text-[#050505] transition hover:bg-[#e5e5ea]"
-                >
-                  <ArrowRight className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-          )}
-
-          {stepIdx === 4 && (
-            <div className="mx-auto w-full max-w-2xl">
-              <h2 className="text-3xl font-medium tracking-tight text-white">
-                Novelty &amp; target audience.
-              </h2>
-              <p className="mt-2 text-sm text-[#8e8e98]">
-                Controls Bass diffusion parameters and matches fresh randomized personas to your age group.
-              </p>
-
-              <div className="mt-6 rounded-3xl border border-white/15 bg-[#141418] p-5 text-left shadow-[0_8px_32px_rgba(0,0,0,0.45)]">
-                <div className="mb-2 text-[11px] font-medium text-[#8e8e98]">
-                  Innovation Level
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {(
-                    [
-                      "Incremental Upgrade",
-                      "Substantial Innovation",
-                      "Breakthrough / Radical New Category",
-                    ] as const
-                  ).map((lvl) => (
-                    <button
-                      key={lvl}
-                      type="button"
-                      onClick={() => setNovelty(lvl)}
-                      className={`cursor-pointer rounded-full border px-4 py-2 text-xs transition ${
-                        novelty === lvl
-                          ? "border-white bg-white font-semibold text-[#050505]"
-                          : "border-white/12 bg-[#1c1c22] text-[#c5c5ce] hover:border-white/30 hover:text-white"
-                      }`}
-                    >
-                      {lvl}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="mt-5 mb-2 flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[11px] font-medium text-[#8e8e98]">
-                    Primary Target Age Group
+              {stepIdx === 3 && (
+                <div className="flex items-center gap-2">
+                  <span className={`text-sm font-medium ${isLight ? "text-[#52525b]" : "text-[#8B8C8E]"}`}>
+                    ₹
                   </span>
-                  <span className="text-[11px] text-[#7c7c86]">
-                    Fresh randomized personas every run
-                  </span>
+                  <input
+                    autoFocus
+                    type="number"
+                    min={1}
+                    value={priceInr}
+                    onChange={(e) => setPriceInr(e.target.value)}
+                    placeholder="499"
+                    className={`w-full bg-transparent text-[15px] font-medium outline-none ${
+                      isLight
+                        ? "text-[#111216] placeholder-[#71717a]"
+                        : "text-white placeholder-[#8B8C8E]"
+                    }`}
+                  />
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  {TARGET_AGE_GROUPS.map((grp) => {
-                    const isPicked = targetAgeGroup === grp.id;
-                    return (
-                      <button
-                        key={grp.id}
-                        type="button"
-                        onClick={() => setTargetAgeGroup(grp.id)}
-                        className={`cursor-pointer rounded-full border px-3.5 py-2 text-xs transition ${
-                          isPicked
-                            ? "border-white bg-white font-semibold text-[#050505]"
-                            : "border-white/12 bg-[#1c1c22] text-[#c5c5ce] hover:border-white/30 hover:text-white"
-                        }`}
-                      >
-                        {grp.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          )}
+              )}
 
-          {stepIdx === 5 && (() => {
-            const parsedCohort = Math.min(14700000, Math.max(1000, Math.round(Number(sampleSize) || 10000)));
-            const est = estimateCohortDuration(parsedCohort);
-            const pctComplete = simLoading
-              ? Math.min(95, Math.max(8, Math.round((simElapsedSec / Math.max(est.expectedSec, 1)) * 100)))
-              : 0;
-
-            if (simLoading) {
-              return (
-                <div className="mx-auto w-full max-w-md py-12 text-center">
-                  <p className="text-sm font-medium text-white">Running simulation...</p>
-                  <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-                    <div
-                      className="h-full rounded-full bg-white transition-all duration-700"
-                      style={{ width: `${pctComplete}%` }}
-                    />
+              {stepIdx === 4 && (
+                <div className="space-y-3">
+                  <div>
+                    <div className={`mb-1.5 text-[11px] font-medium ${isLight ? "text-[#52525b]" : "text-[#98999C]"}`}>
+                      Innovation Level
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {(
+                        [
+                          "Incremental Upgrade",
+                          "Substantial Innovation",
+                          "Breakthrough / Radical New Category",
+                        ] as const
+                      ).map((lvl) => (
+                        <button
+                          key={lvl}
+                          type="button"
+                          onClick={() => setNovelty(lvl)}
+                          className={`cursor-pointer rounded-[9px] border px-3 py-1.5 text-[11px] font-medium transition ${
+                            novelty === lvl
+                              ? isLight
+                                ? "border-[#111216] bg-[#111216] text-white"
+                                : "border-white bg-white text-[#050505]"
+                              : isLight
+                              ? "border-black/10 bg-black/[0.04] text-[#3f3f46] hover:bg-black/[0.08]"
+                              : "border-white/10 bg-white/[0.05] text-[#c5c5ce] hover:bg-white/[0.1]"
+                          }`}
+                        >
+                          {lvl}
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                  <p className="mt-2.5 font-mono text-[11px] text-[#7c7c86]">
-                    {formatElapsedClock(simElapsedSec)}
-                  </p>
+
+                  <div>
+                    <div className={`mb-1.5 text-[11px] font-medium ${isLight ? "text-[#52525b]" : "text-[#98999C]"}`}>
+                      Target Age Group
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {TARGET_AGE_GROUPS.map((grp) => {
+                        const isPicked = targetAgeGroup === grp.id;
+                        return (
+                          <button
+                            key={grp.id}
+                            type="button"
+                            onClick={() => setTargetAgeGroup(grp.id)}
+                            className={`cursor-pointer rounded-[9px] border px-2.5 py-1 text-[11px] font-medium transition ${
+                              isPicked
+                                ? isLight
+                                  ? "border-[#111216] bg-[#111216] text-white"
+                                  : "border-white bg-white text-[#050505]"
+                                : isLight
+                                ? "border-black/10 bg-black/[0.04] text-[#3f3f46] hover:bg-black/[0.08]"
+                                : "border-white/10 bg-white/[0.05] text-[#c5c5ce] hover:bg-white/[0.1]"
+                            }`}
+                          >
+                            {grp.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
-              );
-            }
+              )}
 
-            return (
-              <div className="mx-auto w-full max-w-2xl">
-                <h2 className="text-3xl font-medium tracking-tight text-white">
-                  Core USP &amp; cohort scale.
-                </h2>
-                <p className="mt-2 text-sm text-[#8e8e98]">
-                  Powered by 1.47 Crore Indian consumer profiles across 98 Parquet shards.
-                </p>
-
-                <div className="mt-6 rounded-3xl border border-white/15 bg-[#141418] p-5 text-left shadow-[0_8px_32px_rgba(0,0,0,0.45)]">
+              {stepIdx === 5 && (
+                <div className="space-y-3">
                   <textarea
-                    rows={3}
+                    rows={2}
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Describe your product USP (e.g. 15g plant protein, zero refined sugar, brewed for urban commuters)..."
-                    className="w-full resize-none bg-transparent text-sm text-white placeholder-[#72727c] outline-none"
+                    placeholder="Describe your product USP (e.g. 15g plant protein, zero refined sugar)..."
+                    className={`w-full resize-none bg-transparent text-[13.5px] leading-[1.4] outline-none ${
+                      isLight
+                        ? "text-[#111216] placeholder-[#71717a]"
+                        : "text-white placeholder-[#8B8C8E]"
+                    }`}
                   />
-
-                  <div className="mt-4 border-t border-white/10 pt-4">
-                    <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-[11px] font-medium text-[#8e8e98]">
-                        Cohort Scale
-                      </span>
-                      <span className="text-[11px] text-[#a2a2ac]">
-                        {parsedCohort.toLocaleString("en-IN")} Personas &bull; Est: {est.label}
-                      </span>
-                    </div>
-
-                    <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap gap-1.5">
                       {COHORT_SCALE_TIERS.map((tier) => {
                         const isSelected = parsedCohort === tier.value;
                         return (
@@ -1636,85 +1644,155 @@ export default function StudioWorkspace({
                             key={tier.id}
                             type="button"
                             onClick={() => setSampleSize(String(tier.value))}
-                            className={`cursor-pointer rounded-full border px-3.5 py-2 text-xs transition ${
+                            className={`cursor-pointer rounded-[9px] border px-2.5 py-1 text-[11px] font-medium transition ${
                               isSelected
-                                ? "border-white bg-white font-semibold text-[#050505]"
-                                : "border-white/12 bg-[#1c1c22] text-[#c5c5ce] hover:border-white/30 hover:text-white"
+                                ? isLight
+                                  ? "border-[#111216] bg-[#111216] text-white"
+                                  : "border-white bg-white text-[#050505]"
+                                : isLight
+                                ? "border-black/10 bg-black/[0.04] text-[#3f3f46] hover:bg-black/[0.08]"
+                                : "border-white/10 bg-white/[0.05] text-[#c5c5ce] hover:bg-white/[0.1]"
                             }`}
                           >
-                            {tier.title} &middot; {tier.tag}
+                            {tier.title}
                           </button>
                         );
                       })}
                     </div>
-
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 pt-1">
-                      <label className="text-[11px] text-[#7c7c86]">
-                        Custom scale (1,000 – 1,47,00,000)
-                      </label>
-                      <input
-                        type="number"
-                        min={1000}
-                        max={14700000}
-                        step={1000}
-                        value={sampleSize}
-                        onChange={(e) => setSampleSize(e.target.value)}
-                        className="w-36 rounded-full border border-white/15 bg-[#1c1c22] px-3.5 py-1.5 font-mono text-xs text-white outline-none focus:border-white/40"
-                      />
-                    </div>
+                    <input
+                      type="number"
+                      min={1000}
+                      max={14700000}
+                      step={1000}
+                      value={sampleSize}
+                      onChange={(e) => setSampleSize(e.target.value)}
+                      aria-label="Custom cohort size"
+                      className={`w-28 rounded-[9px] border px-2.5 py-1 font-mono text-[11px] outline-none ${
+                        isLight
+                          ? "border-black/15 bg-white text-[#111216]"
+                          : "border-white/12 bg-[#1c1c20] text-white"
+                      }`}
+                    />
                   </div>
                 </div>
-              </div>
-            );
-          })()}
-
-          {stepIdx > 0 && !simLoading && (
-            <div className="mx-auto mt-6 flex max-w-xl items-center justify-between">
-              <button
-                type="button"
-                onClick={() => goToStep(stepIdx - 1)}
-                disabled={simLoading}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium text-[#8e8e98] transition hover:bg-white/5 hover:text-white disabled:opacity-35"
-              >
-                <ArrowLeft className="h-3.5 w-3.5" />
-                <span>Back</span>
-              </button>
-
-              {stepIdx < totalSteps - 1 ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSimError("");
-                    goToStep(stepIdx + 1);
-                  }}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white px-5 py-2 text-xs font-semibold text-[#050505] transition hover:bg-[#e5e5ea]"
-                >
-                  <span>Continue</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => runMarketSimulation()}
-                  disabled={simLoading}
-                  className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-white px-6 py-2.5 text-xs font-semibold text-[#050505] transition hover:bg-[#e5e5ea] disabled:opacity-50"
-                >
-                  <Sparkles className="h-3.5 w-3.5" />
-                  <span>{simLoading ? "Running Simulation..." : "Run Simulation"}</span>
-                </button>
               )}
             </div>
-          )}
+
+            {/* Bottom Toolbar Row (Fastshot style: 3 chips left + Model / Paperclip / Orange Send Circle right) */}
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-2 pb-3.5">
+              <div className="flex flex-wrap items-center gap-[6px]">
+                <button
+                  type="button"
+                  onClick={() => setActiveTool("adoption")}
+                  className={chipCls}
+                >
+                  <Sparkles className="h-3 w-3 shrink-0" />
+                  <span>Market Sim</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTool("interview")}
+                  className={chipCls}
+                >
+                  <MessageSquare className="h-3 w-3 shrink-0" />
+                  <span>Interview</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTool("focus_group")}
+                  className={chipCls}
+                >
+                  <Users className="h-3 w-3 shrink-0" />
+                  <span>Focus Group</span>
+                </button>
+              </div>
+
+              <div className="ml-auto flex items-center gap-4">
+                <button
+                  type="button"
+                  onClick={() => goToStep(stepIdx < totalSteps - 1 ? stepIdx + 1 : 0)}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 text-[11.5px] font-normal ${
+                    isLight ? "text-[#52525b] hover:text-[#111216]" : "text-[#98999C] hover:text-white"
+                  }`}
+                >
+                  <span>AARU Neural</span>
+                  <ChevronDown className="h-2.5 w-2.5 opacity-80" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => goToStep(5)}
+                  title="Jump to USP & Cohort"
+                  className={`cursor-pointer transition-colors ${
+                    isLight ? "text-[#52525b] hover:text-[#111216]" : "text-[#A9AAAD] hover:text-white"
+                  }`}
+                >
+                  <Paperclip className="h-[18px] w-[18px]" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handlePrimaryAdvance}
+                  aria-label={stepIdx < totalSteps - 1 ? "Next step" : "Run simulation"}
+                  className="flex h-[35px] w-[35px] shrink-0 cursor-pointer items-center justify-center rounded-full text-white transition hover:brightness-105 active:scale-95"
+                  style={{
+                    background: "linear-gradient(163deg, #FBBC94 0%, #F49D70 46%, #E88654 100%)",
+                    boxShadow: "0 3px 12px rgba(210,110,60,0.34)",
+                  }}
+                >
+                  <ArrowUp className="h-4 w-4 stroke-[2.4]" />
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
+
+        <div className="flex-1" />
+
+        {/* AARU FOOTER PROOF */}
+        <footer className="mt-6 flex flex-col items-center gap-2 text-center">
+          <p className="text-[12.5px] font-[480] tracking-[0.0065em] text-white/90 drop-shadow-[0_1px_12px_rgba(0,0,0,0.45)]">
+            Powered by 1.47 Cr Indian Consumers &bull; 98 Parquet Shards &bull; 1.28M Neural Params
+          </p>
+        </footer>
       </div>
     );
   }
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-[#050505] text-[#f5f5f7]">
-      {/* COLLAPSIBLE UNSTOP / CHATGPT-STYLE SIDEBAR: w-64 expanded <-> w-20 minimized icon rail */}
+    <div
+      className={`relative flex h-screen w-full overflow-hidden transition-colors duration-300 ${
+        isLight ? "bg-[#dbe4ef] text-[#111216]" : "bg-[#0a0d12] text-[#f5f5f7]"
+      }`}
+    >
+      {/* BACKGROUND LAKE-AND-MOUNTAINS VIDEO (Dawn in Light Mode, Night-graded in Dark Mode) */}
+      <video
+        className="pointer-events-none fixed inset-0 z-0 h-full w-full object-cover transition-[filter] duration-500"
+        src={LAKE_VIDEO_URL}
+        autoPlay
+        loop
+        muted
+        playsInline
+        style={{
+          filter: isLight
+            ? "brightness(0.95) saturate(1.05)"
+            : "brightness(0.36) contrast(1.18) saturate(0.72) hue-rotate(195deg)",
+        }}
+      />
+      {!isLight && (
+        <div
+          className="pointer-events-none fixed inset-0 z-0"
+          style={{
+            background:
+              "radial-gradient(circle at 50% 25%, rgba(12,20,38,0.28), rgba(6,9,18,0.68))",
+          }}
+        />
+      )}
+
+      <div className="relative z-10 flex h-full w-full overflow-hidden">
+      {/* COLLAPSIBLE AARU SIDEBAR: frosted glass over lake stage */}
       <aside
-        className={`relative flex h-full shrink-0 flex-col border-r border-white/10 bg-[#09090b] transition-[width] duration-150 ${
+        className={`relative flex h-full shrink-0 flex-col border-r border-white/[0.09] bg-[rgba(24,24,27,0.84)] text-[#f5f5f7] backdrop-blur-[20px] transition-[width] duration-150 ${
           sidebarExpanded ? "w-64" : "w-20"
         }`}
       >
@@ -2045,18 +2123,54 @@ export default function StudioWorkspace({
 
       {/* MAIN WORKSPACE COLUMN */}
       <main className="flex flex-1 flex-col overflow-hidden">
-        <header className="flex items-center justify-between border-b border-white/10 bg-[#050505]/95 px-6 py-3.5 backdrop-blur">
-          <h1 className="text-sm font-semibold tracking-tight text-[#d7d7de]">
+        <header
+          className={`flex items-center justify-between border-b px-6 py-3.5 backdrop-blur-[18px] transition-colors ${
+            isLight
+              ? "border-black/[0.08] bg-[rgba(255,255,255,0.68)]"
+              : "border-white/[0.08] bg-[rgba(10,13,18,0.55)]"
+          }`}
+        >
+          <h1
+            className={`text-sm font-semibold tracking-tight ${
+              isLight ? "text-[#111216]" : "text-white"
+            }`}
+          >
             {TOOLS.find((t) => t.id === activeTool)?.label}
           </h1>
-          {!isAuthenticated && (
-            <Link
-              href="/login"
-              className="rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-[#050505] transition hover:bg-[#e5e5ea]"
+
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={toggleThemeMode}
+              title={isLight ? "Switch to Night (Dark) Lake" : "Switch to Dawn (Light) Lake"}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium backdrop-blur-md transition ${
+                isLight
+                  ? "border-black/15 bg-white/80 text-[#111216] hover:bg-white"
+                  : "border-white/15 bg-white/[0.08] text-white/90 hover:bg-white/[0.14]"
+              }`}
             >
-              Log in
-            </Link>
-          )}
+              {isLight ? (
+                <>
+                  <Moon className="h-3.5 w-3.5" />
+                  <span>Night</span>
+                </>
+              ) : (
+                <>
+                  <Sun className="h-3.5 w-3.5" />
+                  <span>Light</span>
+                </>
+              )}
+            </button>
+
+            {!isAuthenticated && (
+              <Link
+                href="/login"
+                className="rounded-full bg-[#E9E9E9] px-4 py-1.5 text-xs font-semibold text-[#0A0707] transition hover:bg-white"
+              >
+                Log in
+              </Link>
+            )}
+          </div>
         </header>
 
         <div className="flex-1 overflow-y-auto p-6">
@@ -2347,6 +2461,7 @@ export default function StudioWorkspace({
       </main>
 
       {/* PRIVACY POLICY & TERMS OF USE MODAL DRAWER */}
+      </div>
       {legalModal && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
