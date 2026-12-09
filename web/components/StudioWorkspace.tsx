@@ -13,6 +13,7 @@ import {
   ChevronUp,
   Cpu,
   Database,
+  Download,
   FileText,
   History,
   LogOut,
@@ -828,6 +829,91 @@ export default function StudioWorkspace({
     }
   }
 
+  function downloadSimulationReportPdf(sim: SimulationRecord) {
+    const res = (sim.pillar_outputs || {}) as Record<string, unknown>;
+    const execSummary = (res.executive_summary || {}) as Record<string, unknown>;
+    const macro = (res.macro_metrics || {}) as Record<string, unknown>;
+    const nps = (res.nps_metrics || {}) as Record<string, unknown>;
+    const priceCurve = (res.price_elasticity_curve || {}) as Record<string, unknown>;
+    const fivePillars = (res.five_pillars_analysis || {}) as Record<string, unknown>;
+    const frictionActions = (res.friction_and_actions || {}) as Record<string, unknown>;
+    const actionRecs = Array.isArray(frictionActions.actionable_recommendations)
+      ? (frictionActions.actionable_recommendations as unknown[]).map(String)
+      : [];
+
+    const esc = (s: unknown) =>
+      String(s ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+
+    const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>${esc(sim.title)} — AARU Market Intelligence Report</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #0f172a; margin: 36px; line-height: 1.5; font-size: 12px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .meta { color: #475569; font-size: 11px; margin-bottom: 18px; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 18px; }
+  .kpi { border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px; background: #f8fafc; }
+  .kpi-label { font-size: 10px; text-transform: uppercase; color: #64748b; }
+  .kpi-val { font-size: 16px; font-weight: 700; margin-top: 4px; }
+  .box { border: 1px solid #cbd5e1; border-radius: 10px; padding: 14px; margin-bottom: 14px; page-break-inside: avoid; }
+  .box h2 { font-size: 13px; text-transform: uppercase; color: #0f172a; margin: 0 0 8px; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; }
+  ul { margin: 0; padding-left: 18px; }
+  li { margin-bottom: 4px; }
+  @media print { body { margin: 18px; } }
+</style>
+</head>
+<body>
+  <h1>${esc(sim.title)}</h1>
+  <div class="meta">AARU India Market Intelligence Report &bull; Generated ${esc(sim.created_at.slice(0, 10))} &bull; 1.47 Crore Indian Consumer Pool</div>
+  <div class="grid">
+    <div class="kpi"><div class="kpi-label">Blended Intent</div><div class="kpi-val">${esc(execSummary.adoption_score_pct ?? macro.blended_purchase_intent_pct ?? "—")}%</div></div>
+    <div class="kpi"><div class="kpi-label">Mean Rating</div><div class="kpi-val">${esc(execSummary.mean_predicted_rating ?? macro.mean_predicted_rating ?? "—")} / 5.0</div></div>
+    <div class="kpi"><div class="kpi-label">NPS Score</div><div class="kpi-val">${esc(execSummary.nps_score ?? nps.score ?? "—")}</div></div>
+    <div class="kpi"><div class="kpi-label">Optimal Price</div><div class="kpi-val">₹${esc(priceCurve.optimal_price_inr ?? "—")}</div></div>
+  </div>
+  ${execSummary.go_no_go_verdict || execSummary.summary_narrative ? `<div class="box"><h2>Executive Verdict</h2><p><strong>${esc(execSummary.go_no_go_verdict)}</strong></p><p>${esc(execSummary.summary_narrative)}</p></div>` : ""}
+  ${[
+    ["1. Market Adoption & Velocity", fivePillars.pillar_1_market_adoption],
+    ["2. Price Sensitivity & Elasticity", fivePillars.pillar_2_price_sensitivity],
+    ["3. Competitive Positioning", fivePillars.pillar_3_competitive_positioning],
+    ["4. Channel & GTM Strategy", fivePillars.pillar_4_channel_launch_strategy],
+    ["5. Risks & Mitigation", fivePillars.pillar_5_risks_and_mitigation],
+  ]
+    .filter(([, val]) => Boolean(val))
+    .map(([title, val]) => `<div class="box"><h2>${esc(title)}</h2><p>${esc(val)}</p></div>`)
+    .join("")}
+  ${actionRecs.length > 0 ? `<div class="box"><h2>Actionable Recommendations</h2><ul>${actionRecs.map((r) => `<li>${esc(r)}</li>`).join("")}</ul></div>` : ""}
+</body>
+</html>`;
+
+    const iframe = document.createElement("iframe");
+    iframe.style.position = "fixed";
+    iframe.style.right = "0";
+    iframe.style.bottom = "0";
+    iframe.style.width = "0";
+    iframe.style.height = "0";
+    iframe.style.border = "0";
+    document.body.appendChild(iframe);
+    const doc = iframe.contentWindow?.document;
+    if (!doc) {
+      iframe.remove();
+      return;
+    }
+    doc.open();
+    doc.write(html);
+    doc.close();
+    iframe.contentWindow?.focus();
+    setTimeout(() => {
+      iframe.contentWindow?.print();
+      setTimeout(() => iframe.remove(), 1500);
+    }, 250);
+  }
+
   function renderSimulationReport(sim: SimulationRecord) {
     const res = sim.pillar_outputs || {};
     const macro = (res.macro_quantitative_predictions || {}) as Record<string, unknown>;
@@ -901,16 +987,25 @@ export default function StudioWorkspace({
       { key: "pillar_5_risks_and_mitigation", title: "5. Risks & Mitigation" },
     ].filter((p) => Boolean(fivePillars[p.key]));
 
+    const rCard = isLight
+      ? "rounded-2xl border border-black/[0.08] bg-[rgba(255,255,255,0.68)] text-[#0f172a] backdrop-blur-[22px] shadow-[0_12px_36px_rgba(15,23,42,0.08)]"
+      : "rounded-2xl border border-white/[0.12] bg-[rgba(20,22,28,0.58)] text-white backdrop-blur-[22px] shadow-[0_12px_36px_rgba(0,0,0,0.28)]";
+    const rSub = isLight
+      ? "rounded-xl border border-black/[0.08] bg-white/60"
+      : "rounded-xl border border-white/[0.10] bg-white/[0.06]";
+    const rMuted = isLight ? "text-[#475569]" : "text-white/65";
+    const rBody = isLight ? "text-[#1e293b]" : "text-white/85";
+
     return (
       <div className="mx-auto w-full max-w-4xl space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/10 bg-[#0b0b0d] p-5">
+        <div className={`flex flex-wrap items-center justify-between gap-4 p-5 ${rCard}`}>
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-400">
               <CheckCircle2 className="h-3 w-3" />
               {activeTool === "two_tower" ? "Two-Tower Neural Vector Report" : "5-Pillar Market Report"}
             </span>
-            <h2 className="mt-2 text-xl font-semibold tracking-tight text-white">{sim.title}</h2>
-            <p className="text-xs text-[#8e8e98]">
+            <h2 className="mt-2 text-xl font-semibold tracking-tight">{sim.title}</h2>
+            <p className={`text-xs ${rMuted}`}>
               {sampleEvaluatedFormatted} profiles evaluated from 1.47 Crore (14.7 Million) Indian Consumer Profiles &bull;{" "}
               {String(res.target_age_group || "all") === "all"
                 ? "All Ages (18–65+)"
@@ -918,71 +1013,86 @@ export default function StudioWorkspace({
               {res.randomized_cohort !== false ? " • Fresh Random Match" : ""} &bull; Saved privately ({sim.created_at.slice(0, 10)})
             </p>
           </div>
-          <button
-            type="button"
-            onClick={startNewSimulation}
-            className="cursor-pointer rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#050505] hover:bg-[#e7e7ec]"
-          >
-            + New Guided Simulation
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => downloadSimulationReportPdf(sim)}
+              aria-label="Download PDF Report"
+              title="Download PDF Report"
+              className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border transition ${
+                isLight
+                  ? "border-black/15 bg-white/80 text-[#0f172a] hover:bg-white"
+                  : "border-white/20 bg-white/10 text-white hover:bg-white/20"
+              }`}
+            >
+              <Download className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={startNewSimulation}
+              className="cursor-pointer rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#050505] hover:bg-[#e7e7ec]"
+            >
+              + New Guided Simulation
+            </button>
+          </div>
         </div>
 
         {/* VERIFIED EXECUTION AUDIT TELEMETRY HEADER */}
-        <div className="grid grid-cols-2 gap-3 rounded-2xl border border-white/10 bg-[#08080a] p-4 sm:grid-cols-4">
+        <div className={`grid grid-cols-2 gap-3 p-4 sm:grid-cols-4 ${rCard}`}>
           <div>
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-[#8e8e98]">
+            <div className={`text-[10px] font-semibold uppercase tracking-wider ${rMuted}`}>
               Personas Evaluated
             </div>
-            <div className="mt-1 font-mono text-sm font-semibold text-white">
+            <div className="mt-1 font-mono text-sm font-semibold">
               {sampleEvaluatedFormatted}
             </div>
-            <div className="text-[10px] text-emerald-300/90">
+            <div className="text-[10px] text-emerald-400">
               {adoptersCountFormatted
                 ? `${adoptersCountFormatted} projected adopters`
                 : "From 1.47 Cr Indian Pool"}
             </div>
           </div>
           <div>
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-[#8e8e98]">
+            <div className={`text-[10px] font-semibold uppercase tracking-wider ${rMuted}`}>
               Compute Time
             </div>
-            <div className="mt-1 font-mono text-sm font-semibold text-white">{runtimeLabel}</div>
-            <div className="text-[10px] text-[#7c7c86]">Vectorized CPU Inference</div>
+            <div className="mt-1 font-mono text-sm font-semibold">{runtimeLabel}</div>
+            <div className={`text-[10px] ${rMuted}`}>Vectorized CPU Inference</div>
           </div>
           <div>
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-[#8e8e98]">
+            <div className={`text-[10px] font-semibold uppercase tracking-wider ${rMuted}`}>
               Model Checkpoint
             </div>
-            <div className="mt-1 truncate font-mono text-xs font-semibold text-white" title={modelCheckpointLabel}>
+            <div className="mt-1 truncate font-mono text-xs font-semibold" title={modelCheckpointLabel}>
               {modelCheckpointLabel}
             </div>
-            <div className="text-[10px] text-[#7c7c86]">PyTorch Locked Weights</div>
+            <div className={`text-[10px] ${rMuted}`}>PyTorch Locked Weights</div>
           </div>
           <div>
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-[#8e8e98]">
+            <div className={`text-[10px] font-semibold uppercase tracking-wider ${rMuted}`}>
               Data Source
             </div>
-            <div className="mt-1 truncate font-mono text-xs font-semibold text-white" title={dataSourceLabel}>
+            <div className="mt-1 truncate font-mono text-xs font-semibold" title={dataSourceLabel}>
               {dataSourceLabel}
             </div>
-            <div className="text-[10px] text-[#7c7c86]">1.47 Crore Indian Profiles</div>
+            <div className={`text-[10px] ${rMuted}`}>1.47 Crore Indian Profiles</div>
           </div>
         </div>
 
         {(goNoGo || narrative) && (
-          <div className="rounded-2xl border border-emerald-400/25 bg-[#0d1210] p-5">
+          <div className={`p-5 ${rCard} border-emerald-400/25`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-300">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-400">
                 Executive Verdict
               </div>
               {ciBounds && ciBounds.length === 2 && (
-                <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 font-mono text-[11px] text-[#c5c5ce]">
+                <span className={`rounded-full border px-2.5 py-0.5 font-mono text-[11px] ${isLight ? "border-black/10 bg-white/60 text-[#0f172a]" : "border-white/15 bg-white/10 text-white/85"}`}>
                   95% CI: {String(ciBounds[0])}% – {String(ciBounds[1])}%
                 </span>
               )}
             </div>
-            {goNoGo && <div className="mt-1.5 text-base font-semibold text-white">{goNoGo}</div>}
-            {narrative && <p className="mt-2 text-xs leading-relaxed text-[#c9c9d2]">{narrative}</p>}
+            {goNoGo && <div className="mt-1.5 text-base font-semibold">{goNoGo}</div>}
+            {narrative && <p className={`mt-2 text-xs leading-relaxed ${rBody}`}>{narrative}</p>}
           </div>
         )}
 
@@ -1040,52 +1150,52 @@ export default function StudioWorkspace({
 
             return (
               <>
-                <div className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#0b0b0d] p-4">
-                  <div className="text-[11px] font-medium uppercase tracking-wider text-[#8e8e98]">
+                <div className={`flex flex-col justify-between p-4 ${rCard}`}>
+                  <div className={`text-[11px] font-medium uppercase tracking-wider ${rMuted}`}>
                     Blended Intent
                   </div>
                   <div className={`mt-2 font-mono text-2xl font-bold tabular-nums ${intentTone}`}>
                     {intent}%
                   </div>
-                  <div className="mt-1.5 text-[11px] text-[#7c7c86]">
+                  <div className={`mt-1.5 text-[11px] ${rMuted}`}>
                     {hasEmiSplit
                       ? `Cash ${cashNum.toFixed(1)}% · EMI ${emiNum.toFixed(1)}%`
                       : "Cash / UPI Direct Checkout"}
                   </div>
                 </div>
 
-                <div className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#0b0b0d] p-4">
-                  <div className="text-[11px] font-medium uppercase tracking-wider text-[#8e8e98]">
+                <div className={`flex flex-col justify-between p-4 ${rCard}`}>
+                  <div className={`text-[11px] font-medium uppercase tracking-wider ${rMuted}`}>
                     Mean Rating
                   </div>
                   <div className="mt-2 flex items-baseline gap-1 font-mono tabular-nums">
                     <span className={`text-2xl font-bold ${ratingTone}`}>{rating}</span>
-                    <span className="text-sm font-medium text-[#7c7c86]">/ 5.0</span>
+                    <span className={`text-sm font-medium ${rMuted}`}>/ 5.0</span>
                   </div>
-                  <div className="mt-1.5 text-[11px] text-[#7c7c86]">Stage-1 Neural Regressor</div>
+                  <div className={`mt-1.5 text-[11px] ${rMuted}`}>Stage-1 Neural Regressor</div>
                 </div>
 
-                <div className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#0b0b0d] p-4">
-                  <div className="text-[11px] font-medium uppercase tracking-wider text-[#8e8e98]">
+                <div className={`flex flex-col justify-between p-4 ${rCard}`}>
+                  <div className={`text-[11px] font-medium uppercase tracking-wider ${rMuted}`}>
                     Net Promoter Score
                   </div>
                   <div className={`mt-2 font-mono text-2xl font-bold tabular-nums ${npsTone}`}>
                     {npsDisplay}
                   </div>
-                  <div className="mt-1.5 text-[11px] text-[#7c7c86]">
+                  <div className={`mt-1.5 text-[11px] ${rMuted}`}>
                     Promoters {String(nps.promoters_pct ?? "—")}% &bull; Detractors{" "}
                     {String(nps.detractors_pct ?? "0")}%
                   </div>
                 </div>
 
-                <div className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#0b0b0d] p-4">
-                  <div className="text-[11px] font-medium uppercase tracking-wider text-[#8e8e98]">
+                <div className={`flex flex-col justify-between p-4 ${rCard}`}>
+                  <div className={`text-[11px] font-medium uppercase tracking-wider ${rMuted}`}>
                     Two-Tower Affinity
                   </div>
                   <div className={`mt-2 font-mono text-2xl font-bold tabular-nums ${affTone}`}>
                     {affDisplay}
                   </div>
-                  <div className="mt-1.5 text-[11px] text-[#7c7c86]">{affLabel}</div>
+                  <div className={`mt-1.5 text-[11px] ${rMuted}`}>{affLabel}</div>
                 </div>
               </>
             );
@@ -1093,20 +1203,20 @@ export default function StudioWorkspace({
         </div>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <div className="rounded-2xl border border-white/10 bg-[#0b0b0d] p-5">
-            <h3 className="mb-3 text-sm font-semibold text-white">Price Perception Breakdown</h3>
+          <div className={`p-5 ${rCard}`}>
+            <h3 className="mb-3 text-sm font-semibold">Price Perception Breakdown</h3>
             <div className="space-y-2.5 text-xs">
               {[
                 { label: "Great Value", val: Number(pricePerc.great_value_pct ?? 0), color: "bg-emerald-400" },
-                { label: "Fair Price", val: Number(pricePerc.fair_pct ?? 0), color: "bg-white" },
+                { label: "Fair Price", val: Number(pricePerc.fair_pct ?? 0), color: isLight ? "bg-[#0f172a]" : "bg-white" },
                 { label: "Too Expensive", val: Number(pricePerc.too_expensive_pct ?? 0), color: "bg-amber-400" },
               ].map((bar) => (
                 <div key={bar.label}>
-                  <div className="mb-1 flex justify-between text-[#c5c5ce]">
+                  <div className={`mb-1 flex justify-between ${rBody}`}>
                     <span>{bar.label}</span>
-                    <span className="font-semibold text-white">{bar.val}%</span>
+                    <span className="font-semibold">{bar.val}%</span>
                   </div>
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                  <div className={`h-1.5 w-full overflow-hidden rounded-full ${isLight ? "bg-black/10" : "bg-white/10"}`}>
                     <div
                       className={`h-full ${bar.color}`}
                       style={{ width: `${Math.min(100, Math.max(0, bar.val))}%` }}
@@ -1117,16 +1227,16 @@ export default function StudioWorkspace({
             </div>
           </div>
 
-          <div className="rounded-2xl border border-white/10 bg-[#0b0b0d] p-5">
-            <h3 className="mb-3 text-sm font-semibold text-white">Top Resonating States</h3>
+          <div className={`p-5 ${rCard}`}>
+            <h3 className="mb-3 text-sm font-semibold">Top Resonating States</h3>
             {topStates.length === 0 ? (
-              <p className="text-xs text-[#8e8e98]">No regional ranking returned.</p>
+              <p className={`text-xs ${rMuted}`}>No regional ranking returned.</p>
             ) : (
               <div className="space-y-2 text-xs">
                 {topStates.slice(0, 6).map((g, idx) => (
-                  <div key={idx} className="flex items-center justify-between border-b border-white/5 pb-1.5">
-                    <span className="text-[#c5c5ce]">{String(g.state ?? g.region ?? `State ${idx + 1}`)}</span>
-                    <span className="font-semibold text-white">
+                  <div key={idx} className={`flex items-center justify-between border-b pb-1.5 ${isLight ? "border-black/5" : "border-white/5"}`}>
+                    <span className={rBody}>{String(g.state ?? g.region ?? `State ${idx + 1}`)}</span>
+                    <span className="font-semibold">
                       {String(g.purchase_intent ?? g.avg_intent_pct ?? g.intent_pct ?? g.score ?? "—")}% intent
                     </span>
                   </div>
@@ -1137,37 +1247,37 @@ export default function StudioWorkspace({
         </div>
 
         {(priceCurve.optimal_price_inr !== undefined || curvePoints.length > 0) && (
-          <div className="rounded-2xl border border-white/10 bg-[#0b0b0d] p-5">
+          <div className={`p-5 ${rCard}`}>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-white">Price Elasticity &amp; Revenue Sweet Spot</h3>
+              <h3 className="text-sm font-semibold">Price Elasticity &amp; Revenue Sweet Spot</h3>
               {Boolean(priceCurve.elasticity_verdict) && (
-                <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 text-[11px] text-[#c5c5ce]">
+                <span className={`rounded-full border px-2.5 py-0.5 text-[11px] ${isLight ? "border-black/10 bg-white/60 text-[#0f172a]" : "border-white/15 bg-white/10 text-white/85"}`}>
                   {String(priceCurve.elasticity_verdict)} (Ep = {String(priceCurve.local_price_elasticity ?? "—")})
                 </span>
               )}
             </div>
             <div className="mb-3 grid grid-cols-1 gap-3 text-xs sm:grid-cols-3">
-              <div className="rounded-xl border border-white/10 bg-[#121216] p-3">
-                <div className="text-[10px] uppercase tracking-wider text-[#8e8e98]">Proposed Price</div>
-                <div className="mt-1 text-base font-bold text-white">
+              <div className={`p-3 ${rSub}`}>
+                <div className={`text-[10px] uppercase tracking-wider ${rMuted}`}>Proposed Price</div>
+                <div className="mt-1 text-base font-bold">
                   ₹{Number(priceCurve.current_price_inr ?? 0).toLocaleString("en-IN")}
                 </div>
               </div>
               <div className="rounded-xl border border-emerald-400/25 bg-emerald-500/10 p-3">
-                <div className="text-[10px] uppercase tracking-wider text-emerald-300">Optimal Revenue Price</div>
-                <div className="mt-1 text-base font-bold text-white">
+                <div className="text-[10px] uppercase tracking-wider text-emerald-400">Optimal Revenue Price</div>
+                <div className="mt-1 text-base font-bold">
                   ₹{Number(priceCurve.optimal_price_inr ?? 0).toLocaleString("en-IN")}
                 </div>
               </div>
-              <div className="rounded-xl border border-white/10 bg-[#121216] p-3">
-                <div className="text-[10px] uppercase tracking-wider text-[#8e8e98]">Max Volume Price</div>
-                <div className="mt-1 text-base font-bold text-white">
+              <div className={`p-3 ${rSub}`}>
+                <div className={`text-[10px] uppercase tracking-wider ${rMuted}`}>Max Volume Price</div>
+                <div className="mt-1 text-base font-bold">
                   ₹{Number(priceCurve.volume_penetration_price_inr ?? 0).toLocaleString("en-IN")}
                 </div>
               </div>
             </div>
             {Boolean(priceCurve.margin_vs_volume_tradeoff) && (
-              <p className="mb-3 text-xs text-[#b5b5be]">{String(priceCurve.margin_vs_volume_tradeoff)}</p>
+              <p className={`mb-3 text-xs ${rBody}`}>{String(priceCurve.margin_vs_volume_tradeoff)}</p>
             )}
             {curvePoints.length > 0 && (
               <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4 lg:grid-cols-7">
@@ -1186,8 +1296,12 @@ export default function StudioWorkspace({
                         isOptimal
                           ? "border-emerald-400/45 bg-emerald-500/10"
                           : isCurrent
-                          ? "border-white/30 bg-[#17171d]"
-                          : "border-white/10 bg-[#121216]"
+                          ? isLight
+                            ? "border-black/25 bg-white/80"
+                            : "border-white/30 bg-white/15"
+                          : isLight
+                          ? "border-black/[0.08] bg-white/60"
+                          : "border-white/10 bg-white/[0.06]"
                       }`}
                     >
                       <div className="flex items-center justify-between gap-1">
@@ -1222,26 +1336,26 @@ export default function StudioWorkspace({
         )}
 
         {(cityTiers.length > 0 || ageCohorts.length > 0 || incomeSegments.length > 0) && (
-          <div className="rounded-2xl border border-white/10 bg-[#0b0b0d] p-5">
-            <h3 className="mb-3 text-sm font-semibold text-white">Demographic Cohort Breakdown</h3>
+          <div className={`p-5 ${rCard}`}>
+            <h3 className="mb-3 text-sm font-semibold">Demographic Cohort Breakdown</h3>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
               {[
                 { title: "City Tiers", rows: cityTiers },
                 { title: "Age Cohorts", rows: ageCohorts },
                 { title: "Income Segments", rows: incomeSegments },
               ].map((group) => (
-                <div key={group.title} className="rounded-xl border border-white/10 bg-[#121216] p-3.5 text-xs">
-                  <div className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-[#8e8e98]">
+                <div key={group.title} className={`p-3.5 text-xs ${rSub}`}>
+                  <div className={`mb-2 text-[10px] font-semibold uppercase tracking-wider ${rMuted}`}>
                     {group.title}
                   </div>
                   {group.rows.length === 0 ? (
-                    <p className="text-[#7c7c86]">No cohort data.</p>
+                    <p className={rMuted}>No cohort data.</p>
                   ) : (
                     <div className="space-y-1.5">
                       {group.rows.slice(0, 5).map((row, idx) => (
-                        <div key={idx} className="flex items-center justify-between gap-2 border-b border-white/5 pb-1">
-                          <span className="truncate text-[#c5c5ce]">{String(row.segment ?? `Segment ${idx + 1}`)}</span>
-                          <span className="shrink-0 font-semibold text-white">{String(row.adoption_pct ?? "—")}%</span>
+                        <div key={idx} className={`flex items-center justify-between gap-2 border-b pb-1 ${isLight ? "border-black/5" : "border-white/5"}`}>
+                          <span className={`truncate ${rBody}`}>{String(row.segment ?? `Segment ${idx + 1}`)}</span>
+                          <span className="shrink-0 font-semibold">{String(row.adoption_pct ?? "—")}%</span>
                         </div>
                       ))}
                     </div>
@@ -1253,15 +1367,15 @@ export default function StudioWorkspace({
         )}
 
         {pillarItems.length > 0 && (
-          <div className="rounded-2xl border border-white/10 bg-[#0b0b0d] p-5">
-            <h3 className="mb-3 text-sm font-semibold text-white">5-Pillar Deep Analysis</h3>
+          <div className={`p-5 ${rCard}`}>
+            <h3 className="mb-3 text-sm font-semibold">5-Pillar Deep Analysis</h3>
             <div className="grid grid-cols-1 gap-3 text-xs md:grid-cols-2">
               {pillarItems.map((p) => (
-                <div key={p.key} className="rounded-xl border border-white/10 bg-[#121216] p-3.5">
-                  <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
+                <div key={p.key} className={`p-3.5 ${rSub}`}>
+                  <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-emerald-400">
                     {p.title}
                   </div>
-                  <p className="leading-relaxed text-[#d7d7de]">{String(fivePillars[p.key])}</p>
+                  <p className={`leading-relaxed ${rBody}`}>{String(fivePillars[p.key])}</p>
                 </div>
               ))}
             </div>
@@ -1271,31 +1385,31 @@ export default function StudioWorkspace({
         {(frictionPoints.length > 0 || actionRecs.length > 0) && (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {frictionPoints.length > 0 && (
-              <div className="rounded-2xl border border-white/10 bg-[#0b0b0d] p-5">
-                <h3 className="mb-3 text-sm font-semibold text-white">Consumer Friction Points</h3>
+              <div className={`p-5 ${rCard}`}>
+                <h3 className="mb-3 text-sm font-semibold">Consumer Friction Points</h3>
                 <div className="space-y-2.5 text-xs">
                   {frictionPoints.slice(0, 4).map((fp, i) => (
-                    <div key={i} className="rounded-xl border border-white/10 bg-[#121216] p-3">
+                    <div key={i} className={`p-3 ${rSub}`}>
                       <div className="mb-1 flex items-center justify-between gap-2">
-                        <span className="font-semibold text-white">{String(fp.title ?? `Risk ${i + 1}`)}</span>
+                        <span className="font-semibold">{String(fp.title ?? `Risk ${i + 1}`)}</span>
                         {Boolean(fp.severity) && (
-                          <span className="rounded-full border border-amber-400/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-300">
+                          <span className="rounded-full border border-amber-400/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-400">
                             {String(fp.severity)}
                           </span>
                         )}
                       </div>
-                      <p className="leading-relaxed text-[#b5b5be]">{String(fp.detail ?? "")}</p>
+                      <p className={`leading-relaxed ${rBody}`}>{String(fp.detail ?? "")}</p>
                     </div>
                   ))}
                 </div>
               </div>
             )}
             {actionRecs.length > 0 && (
-              <div className="rounded-2xl border border-white/10 bg-[#0b0b0d] p-5">
-                <h3 className="mb-3 text-sm font-semibold text-white">Actionable Playbook Recommendations</h3>
-                <ul className="space-y-2 text-xs text-[#d7d7de]">
+              <div className={`p-5 ${rCard}`}>
+                <h3 className="mb-3 text-sm font-semibold">Actionable Playbook Recommendations</h3>
+                <ul className={`space-y-2 text-xs ${rBody}`}>
                   {actionRecs.slice(0, 6).map((rec, i) => (
-                    <li key={i} className="flex items-start gap-2 rounded-xl border border-white/10 bg-[#121216] p-3">
+                    <li key={i} className={`flex items-start gap-2 p-3 ${rSub}`}>
                       <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
                       <span className="leading-relaxed">{String(rec)}</span>
                     </li>
@@ -1327,50 +1441,50 @@ export default function StudioWorkspace({
           }
 
           return (
-            <div className="rounded-2xl border border-white/10 bg-[#0b0b0d] p-5">
-              <h3 className="mb-3 text-sm font-semibold text-white">Competitive &amp; Market Reality Check</h3>
-              <div className="grid grid-cols-1 gap-3 text-xs text-[#c9c9d2] sm:grid-cols-2">
+            <div className={`p-5 ${rCard}`}>
+              <h3 className="mb-3 text-sm font-semibold">Competitive &amp; Market Reality Check</h3>
+              <div className={`grid grid-cols-1 gap-3 text-xs sm:grid-cols-2 ${rBody}`}>
                 {standing && (
-                  <div className="rounded-xl border border-white/10 bg-[#121216] p-3.5">
-                    <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[#8e8e98]">
+                  <div className={`p-3.5 ${rSub}`}>
+                    <div className={`mb-1 text-[10px] font-semibold uppercase tracking-wider ${rMuted}`}>
                       Standing vs Competitors
                     </div>
-                    <div className="leading-relaxed text-white">{standing}</div>
+                    <div className="leading-relaxed">{standing}</div>
                   </div>
                 )}
                 {competitors.length > 0 && (
-                  <div className="rounded-xl border border-white/10 bg-[#121216] p-3.5">
-                    <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[#8e8e98]">
+                  <div className={`p-3.5 ${rSub}`}>
+                    <div className={`mb-1 text-[10px] font-semibold uppercase tracking-wider ${rMuted}`}>
                       Competitors Detected
                     </div>
-                    <div className="leading-relaxed text-white">{competitors.join(" • ")}</div>
+                    <div className="leading-relaxed">{competitors.join(" • ")}</div>
                   </div>
                 )}
                 {medianPrice && (
-                  <div className="rounded-xl border border-white/10 bg-[#121216] p-3.5">
-                    <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[#8e8e98]">
+                  <div className={`p-3.5 ${rSub}`}>
+                    <div className={`mb-1 text-[10px] font-semibold uppercase tracking-wider ${rMuted}`}>
                       Detected Market Median
                     </div>
-                    <div className="font-mono text-sm font-semibold text-white">{medianPrice}</div>
+                    <div className="font-mono text-sm font-semibold">{medianPrice}</div>
                   </div>
                 )}
                 {ladder.length > 0 && (
-                  <div className="rounded-xl border border-white/10 bg-[#121216] p-3.5">
-                    <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[#8e8e98]">
+                  <div className={`p-3.5 ${rSub}`}>
+                    <div className={`mb-1 text-[10px] font-semibold uppercase tracking-wider ${rMuted}`}>
                       Price Ladder Observed
                     </div>
-                    <div className="leading-relaxed text-white">{ladder.slice(0, 8).join(" • ")}</div>
+                    <div className="leading-relaxed">{ladder.slice(0, 8).join(" • ")}</div>
                   </div>
                 )}
               </div>
               {praises.length > 0 && (
                 <div className="mt-3 grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
                   {praises.slice(0, 4).map((p, idx) => (
-                    <div key={idx} className="rounded-xl border border-emerald-400/20 bg-emerald-500/5 p-3.5">
-                      <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
+                    <div key={idx} className="rounded-xl border border-emerald-400/20 bg-emerald-500/10 p-3.5">
+                      <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-emerald-400">
                         {String(p.pillar ?? "Core Strength")}
                       </div>
-                      <p className="leading-relaxed text-[#d7d7de]">{String(p.finding ?? "")}</p>
+                      <p className={`leading-relaxed ${rBody}`}>{String(p.finding ?? "")}</p>
                     </div>
                   ))}
                 </div>
@@ -1380,8 +1494,8 @@ export default function StudioWorkspace({
         })()}
 
         {reviews.length > 0 && (
-          <div className="rounded-2xl border border-white/10 bg-[#0b0b0d] p-5">
-            <h3 className="mb-3 text-sm font-semibold text-white">Exemplar Consumer Reactions</h3>
+          <div className={`p-5 ${rCard}`}>
+            <h3 className="mb-3 text-sm font-semibold">Exemplar Consumer Reactions</h3>
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               {reviews.slice(0, 4).map((rev, i) => {
                 const demoInfo = (rev.demographics || {}) as Record<string, unknown>;
@@ -1412,20 +1526,20 @@ export default function StudioWorkspace({
                   : [];
 
                 return (
-                  <div key={i} className="flex flex-col justify-between rounded-xl border border-white/10 bg-[#121216] p-4 text-xs">
+                  <div key={i} className={`flex flex-col justify-between p-4 text-xs ${rSub}`}>
                     <div>
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-semibold text-white">{roleTitle}</span>
+                        <span className="font-semibold">{roleTitle}</span>
                         {st1.predicted_rating !== undefined && (
-                          <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-[10px] text-emerald-300">
+                          <span className="rounded-full border border-emerald-400/25 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] text-emerald-400">
                             {String(st1.predicted_rating)}★ &bull; {String(st1.purchase_intent ?? "—")}% Intent
                           </span>
                         )}
                       </div>
                       {sublineParts.length > 0 && (
-                        <div className="mt-0.5 text-[11px] text-[#8e8e98]">{sublineParts.join(" • ")}</div>
+                        <div className={`mt-0.5 text-[11px] ${rMuted}`}>{sublineParts.join(" • ")}</div>
                       )}
-                      <p className="mt-2.5 leading-relaxed text-[#d7d7de]">&ldquo;{reviewText}&rdquo;</p>
+                      <p className={`mt-2.5 leading-relaxed ${rBody}`}>&ldquo;{reviewText}&rdquo;</p>
                     </div>
 
                     {(objections.length > 0 || improvements.length > 0) && (
