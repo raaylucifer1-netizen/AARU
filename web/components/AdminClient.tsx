@@ -61,13 +61,6 @@ interface AdminClientProps {
   avatarUrl: string | null;
 }
 
-const BAR_HEIGHTS = [
-  23, 40, 53, 40, 33, 14, 7, 17, 75, 65,
-  88, 75, 65, 47, 33, 88, 4, 7, 9, 14,
-  95, 65, 79, 37, 7, 40, 17, 20, 62, 47,
-  92, 72,
-];
-
 const APOGEE_ANIMATIONS_CSS = `
 @keyframes apogee-fade-up {
   from { opacity: 0; transform: translateY(24px); }
@@ -211,6 +204,18 @@ export default function AdminClient({
   }, [router, searchQ, statusFilter, tierFilter]);
 
   useEffect(() => {
+    if (!statusBanner) return;
+    const t = window.setTimeout(() => setStatusBanner(""), 3500);
+    return () => window.clearTimeout(t);
+  }, [statusBanner]);
+
+  useEffect(() => {
+    if (!errorMsg) return;
+    const t = window.setTimeout(() => setErrorMsg(""), 6000);
+    return () => window.clearTimeout(t);
+  }, [errorMsg]);
+
+  useEffect(() => {
     loadCommandCenter();
   }, [loadCommandCenter]);
 
@@ -301,7 +306,6 @@ export default function AdminClient({
     }
   }
 
-  const maxBarHeight = Math.max(...BAR_HEIGHTS);
   const growthPct =
     summary.total_users > 0
       ? ((summary.active_paid_subscriptions / summary.total_users) * 100).toFixed(1)
@@ -516,31 +520,9 @@ export default function AdminClient({
             </Animate>
 
             <Animate delay={450} direction="up">
-              <p className="mb-7 max-w-[390px] text-[16px] leading-[1.3] font-[450] text-white/80 sm:mb-10 sm:text-[18px] md:text-[20px]">
+              <p className="max-w-[390px] text-[16px] leading-[1.3] font-[450] text-white/80 sm:text-[18px] md:text-[20px]">
                 Real-time user governance, subscription tiers, and neural engine telemetry built for AARU founders
               </p>
-            </Animate>
-
-            <Animate delay={600} direction="up">
-              <div className="flex flex-wrap gap-3 sm:gap-4">
-                <button
-                  type="button"
-                  onClick={loadCommandCenter}
-                  className="h-[46px] cursor-pointer rounded-[12px] bg-[#E9E9E9] px-5 text-[14px] leading-[15.5px] font-[450] text-[#0A0707] transition-opacity hover:opacity-90 sm:h-[51px] sm:px-[27px] sm:text-[15.5px]"
-                >
-                  Refresh telemetry
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPwError("");
-                    setPwDrawerOpen(true);
-                  }}
-                  className="h-[46px] cursor-pointer rounded-[12px] border border-white px-5 text-[14px] leading-[15.5px] font-[450] text-white transition-opacity hover:opacity-80 sm:h-[51px] sm:px-[27px] sm:text-[15.5px]"
-                >
-                  Manage vault passcode
-                </button>
-              </div>
             </Animate>
           </div>
 
@@ -558,7 +540,7 @@ export default function AdminClient({
                   .00
                 </span>
               </p>
-              <div className="mb-6 flex items-center gap-[10px] sm:mb-8">
+              <div className="flex items-center gap-[10px]">
                 <span className="rounded-[6px] bg-white/20 px-[6px] py-[7px] text-[12px] leading-[14px] font-[450] text-white sm:text-[14px]">
                   +{growthPct}%
                 </span>
@@ -566,58 +548,34 @@ export default function AdminClient({
                   {summary.active_paid_subscriptions} paid of {summary.total_users} accounts
                 </span>
               </div>
-
-              <div className="relative">
-                <div className="flex h-[80px] items-end gap-[1.5px] sm:h-[100px]">
-                  {BAR_HEIGHTS.map((h, i) => {
-                    const isProjected = i >= 28;
-                    const heightPercent = (h / maxBarHeight) * 100;
-                    return (
-                      <div
-                        key={i}
-                        className="apogee-bar-grow flex-1 origin-bottom rounded-[0.5px]"
-                        style={{
-                          height: `${heightPercent}%`,
-                          backgroundColor: isProjected ? "rgba(255,255,255,0.1)" : "white",
-                          animationDelay: `${950 + i * 25}ms`,
-                        }}
-                      />
-                    );
-                  })}
-                </div>
-                <div className="pointer-events-none absolute inset-0">
-                  {[0, 1, 2, 3, 4].map((i) => (
-                    <div
-                      key={i}
-                      className="absolute top-0 bottom-0 w-px bg-white/10"
-                      style={{ left: `${((i + 1) / 5) * 100}%` }}
-                    />
-                  ))}
-                </div>
-                <div className="mt-3 flex justify-between">
-                  {["10:00", "12:00", "14:00", "16:00", "16:00"].map((label, i) => (
-                    <span
-                      key={i}
-                      className="text-[9px] leading-[10px] font-[450] text-white/80 sm:text-[10px]"
-                      style={{ opacity: i >= 3 ? 0.4 : 1 }}
-                    >
-                      {label}
-                    </span>
-                  ))}
-                </div>
-              </div>
             </div>
           </Animate>
         </section>
 
         {statusBanner && (
-          <div className="rounded-[12px] border border-emerald-400/30 bg-emerald-500/15 px-4 py-3 text-[13px] font-[450] text-emerald-200 backdrop-blur-[17px]">
-            {statusBanner}
+          <div className="flex items-center justify-between gap-3 rounded-[12px] border border-emerald-400/30 bg-emerald-500/15 px-4 py-3 text-[13px] font-[450] text-emerald-200 backdrop-blur-[17px]">
+            <span>{statusBanner}</span>
+            <button
+              type="button"
+              onClick={() => setStatusBanner("")}
+              aria-label="Dismiss notification"
+              className="cursor-pointer rounded-md p-1 text-emerald-200/75 hover:bg-white/10 hover:text-white"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
           </div>
         )}
         {errorMsg && (
-          <div className="rounded-[12px] border border-red-400/30 bg-red-500/15 px-4 py-3 text-[13px] font-[450] text-red-200 backdrop-blur-[17px]">
-            {errorMsg}
+          <div className="flex items-center justify-between gap-3 rounded-[12px] border border-red-400/30 bg-red-500/15 px-4 py-3 text-[13px] font-[450] text-red-200 backdrop-blur-[17px]">
+            <span>{errorMsg}</span>
+            <button
+              type="button"
+              onClick={() => setErrorMsg("")}
+              aria-label="Dismiss error"
+              className="cursor-pointer rounded-md p-1 text-red-200/75 hover:bg-white/10 hover:text-white"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
           </div>
         )}
 
