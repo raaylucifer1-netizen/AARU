@@ -1303,31 +1303,28 @@ export default function StudioWorkspace({
 
     return (
       <div className="mx-auto flex min-h-[calc(100vh-8.5rem)] w-full max-w-2xl flex-col items-center justify-center py-6">
-        {/* ONE-QUESTION-AT-A-TIME CLEAN CENTERED INTERFACE */}
+        {/* ONE-QUESTION-AT-A-TIME CLEAN CHATGPT-STYLE CENTERED INTERFACE */}
         <div
           ref={stepCardRef}
           onKeyDown={handleStepKeyDown}
-          className={
-            stepIdx === 0
-              ? "w-full text-center"
-              : "w-full rounded-2xl border border-white/10 bg-[#0b0b0d] p-7 shadow-2xl"
-          }
+          className="w-full text-center"
         >
           {stepIdx > 0 && (
-            <div className="mb-4 flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-[#8e8e98]">
+            <div className="mb-4 flex items-center justify-center gap-2 text-[11px] font-medium tracking-wider text-[#7c7c86]">
               <span>
                 {activeTool === "two_tower"
                   ? "Two-Tower Concept Alignment"
-                  : "Guided Simulation Intake"}
+                  : "Simulation Setup"}
               </span>
+              <span>&bull;</span>
               <span>
-                Step {stepIdx + 1} of {totalSteps}
+                {stepIdx + 1} / {totalSteps}
               </span>
             </div>
           )}
 
           {simError && (
-            <div className="mb-4 rounded-xl border border-red-400/30 bg-red-500/10 px-3.5 py-2.5 text-left text-xs text-red-300">
+            <div className="mx-auto mb-5 max-w-xl rounded-2xl border border-red-400/30 bg-red-500/10 px-4 py-2.5 text-left text-xs text-red-300">
               {simError}
             </div>
           )}
@@ -1368,153 +1365,195 @@ export default function StudioWorkspace({
             </div>
           )}
 
-          {/* HORIZONTAL SIDE-BY-SIDE OPTION 1 -> REVEALS OPTION 2 NEXT TO IT */}
           {stepIdx === 1 && (
-            <div>
-              <h2 className="text-xl font-semibold text-white">
-                Select Brand, Industry Sector &amp; Segment
+            <div className="mx-auto w-full max-w-xl">
+              <h2 className="text-3xl font-medium tracking-tight text-white">
+                Sector &amp; brand context.
               </h2>
-              <p className="mt-1 text-sm text-[#9a9aa3]">
-                Choosing Option 1 (Sector) reveals Option 2 (Sub-Segment) horizontally next to it.
+              <p className="mt-2 text-sm text-[#8e8e98]">
+                Select the industry sector, target segment, and brand name.
               </p>
 
-              <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[#8e8e98]">
-                    Option 1 — Industry Sector
-                  </label>
-                  <select
-                    value={industry}
-                    onChange={(e) => {
-                      const nextInd = e.target.value;
-                      setIndustry(nextInd);
-                      setIndustryPicked(true);
-                      const firstSub = SECTOR_SUBCATEGORIES[nextInd]?.[0];
-                      if (firstSub) setCategory(firstSub);
-                    }}
-                    className="w-full rounded-xl border border-white/15 bg-[#121216] px-4 py-3 text-sm text-white outline-none focus:border-white/40"
-                  >
-                    {INDUSTRIES.map((ind) => (
-                      <option key={ind} value={ind}>
-                        {ind}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {industryPicked && (
-                  <div ref={subOptionRef}>
-                    <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-emerald-300">
-                      Option 2 — Target Segment
+              <div className="mt-6 rounded-3xl border border-white/15 bg-[#141418] p-4 text-left shadow-[0_8px_32px_rgba(0,0,0,0.45)]">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block px-1 text-[11px] font-medium text-[#8e8e98]">
+                      Industry Sector
                     </label>
                     <select
-                      value={subOptions.includes(category) ? category : subOptions[0]}
-                      onChange={(e) => setCategory(e.target.value)}
-                      className="w-full rounded-xl border border-emerald-400/30 bg-[#121216] px-4 py-3 text-sm text-white outline-none focus:border-emerald-400"
+                      value={industry}
+                      onChange={(e) => {
+                        const nextInd = e.target.value;
+                        setIndustry(nextInd);
+                        setIndustryPicked(true);
+                        const firstSub = SECTOR_SUBCATEGORIES[nextInd]?.[0];
+                        if (firstSub) setCategory(firstSub);
+                      }}
+                      className="w-full rounded-2xl border border-white/10 bg-[#1c1c22] px-3.5 py-2.5 text-sm text-white outline-none focus:border-white/35"
                     >
-                      {subOptions.map((sub) => (
-                        <option key={sub} value={sub}>
-                          {sub}
+                      {INDUSTRIES.map((ind) => (
+                        <option key={ind} value={ind}>
+                          {ind}
                         </option>
                       ))}
                     </select>
                   </div>
-                )}
-              </div>
 
-              <div className="mt-4">
-                <label className="mb-1.5 block text-[11px] text-[#8e8e98]">Brand Name</label>
-                <input
-                  type="text"
-                  value={brand}
-                  onChange={(e) => setBrand(e.target.value)}
-                  placeholder="Brand name"
-                  className="w-full rounded-xl border border-white/15 bg-[#121216] px-4 py-2.5 text-sm text-white outline-none focus:border-white/40"
-                />
+                  {industryPicked && (
+                    <div ref={subOptionRef}>
+                      <label className="mb-1 block px-1 text-[11px] font-medium text-[#8e8e98]">
+                        Target Segment
+                      </label>
+                      <select
+                        value={subOptions.includes(category) ? category : subOptions[0]}
+                        onChange={(e) => setCategory(e.target.value)}
+                        className="w-full rounded-2xl border border-white/10 bg-[#1c1c22] px-3.5 py-2.5 text-sm text-white outline-none focus:border-white/35"
+                      >
+                        {subOptions.map((sub) => (
+                          <option key={sub} value={sub}>
+                            {sub}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                </div>
+
+                <div className="mt-3 flex items-center gap-2 rounded-2xl border border-white/10 bg-[#1c1c22] px-4 py-2 focus-within:border-white/35">
+                  <input
+                    type="text"
+                    value={brand}
+                    onChange={(e) => setBrand(e.target.value)}
+                    placeholder="Brand name (e.g. Aaru India)"
+                    className="w-full bg-transparent text-sm text-white placeholder-[#72727c] outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSimError("");
+                      goToStep(2);
+                    }}
+                    aria-label="Next step"
+                    className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white text-[#050505] transition hover:bg-[#e5e5ea]"
+                  >
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
             </div>
           )}
 
           {stepIdx === 2 && (
-            <div>
-              <h2 className="text-xl font-semibold text-white">
-                Refine the product category label
+            <div className="mx-auto w-full max-w-xl">
+              <h2 className="text-3xl font-medium tracking-tight text-white">
+                Refine the category label.
               </h2>
-              <p className="mt-1 text-sm text-[#9a9aa3]">
+              <p className="mt-2 text-sm text-[#8e8e98]">
                 Used by the Stage-1 Predictor and Two-Tower product encoder.
               </p>
-              <input
-                autoFocus
-                type="text"
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                placeholder="e.g. Functional RTD Beverages"
-                className="mt-5 w-full rounded-xl border border-white/15 bg-[#121216] px-4 py-3 text-base text-white outline-none focus:border-white/40"
-              />
+              <div className="mt-6 flex items-center gap-2 rounded-full border border-white/15 bg-[#141418] px-5 py-2.5 shadow-[0_8px_32px_rgba(0,0,0,0.45)] focus-within:border-white/35">
+                <input
+                  autoFocus
+                  type="text"
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  placeholder="e.g. Functional RTD Beverages"
+                  className="w-full bg-transparent text-sm text-white placeholder-[#72727c] outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSimError("");
+                    goToStep(3);
+                  }}
+                  aria-label="Next step"
+                  className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white text-[#050505] transition hover:bg-[#e5e5ea]"
+                >
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              </div>
             </div>
           )}
 
           {stepIdx === 3 && (
-            <div>
-              <h2 className="text-xl font-semibold text-white">
-                What is your target launch price in INR (₹)?
+            <div className="mx-auto w-full max-w-xl">
+              <h2 className="text-3xl font-medium tracking-tight text-white">
+                Target launch price?
               </h2>
-              <p className="mt-1 text-sm text-[#9a9aa3]">
-                Evaluates affordability &amp; EMI financing elasticity across Tier-1, Tier-2, and Tier-3 households.
+              <p className="mt-2 text-sm text-[#8e8e98]">
+                Evaluates affordability &amp; EMI elasticity across Tier-1, Tier-2, and Tier-3 households.
               </p>
-              <input
-                autoFocus
-                type="number"
-                min={1}
-                value={priceInr}
-                onChange={(e) => setPriceInr(e.target.value)}
-                className="mt-5 w-full rounded-xl border border-white/15 bg-[#121216] px-4 py-3 text-lg font-semibold text-white outline-none focus:border-white/40"
-              />
+              <div className="mt-6 flex items-center gap-2 rounded-full border border-white/15 bg-[#141418] px-5 py-2.5 shadow-[0_8px_32px_rgba(0,0,0,0.45)] focus-within:border-white/35">
+                <span className="text-sm font-medium text-[#8e8e98]">₹</span>
+                <input
+                  autoFocus
+                  type="number"
+                  min={1}
+                  value={priceInr}
+                  onChange={(e) => setPriceInr(e.target.value)}
+                  placeholder="499"
+                  className="w-full bg-transparent text-base font-medium text-white placeholder-[#72727c] outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSimError("");
+                    goToStep(4);
+                  }}
+                  aria-label="Next step"
+                  className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white text-[#050505] transition hover:bg-[#e5e5ea]"
+                >
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              </div>
             </div>
           )}
 
           {stepIdx === 4 && (
-            <div>
-              <h2 className="text-xl font-semibold text-white">
-                How novel is this offering in India?
+            <div className="mx-auto w-full max-w-2xl">
+              <h2 className="text-3xl font-medium tracking-tight text-white">
+                Novelty &amp; target audience.
               </h2>
-              <p className="mt-1 text-sm text-[#9a9aa3]">
-                Controls Bass diffusion innovation vs. imitation parameters.
+              <p className="mt-2 text-sm text-[#8e8e98]">
+                Controls Bass diffusion parameters and matches fresh randomized personas to your age group.
               </p>
-              <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                {(
-                  [
-                    "Incremental Upgrade",
-                    "Substantial Innovation",
-                    "Breakthrough / Radical New Category",
-                  ] as const
-                ).map((lvl) => (
-                  <button
-                    key={lvl}
-                    type="button"
-                    onClick={() => setNovelty(lvl)}
-                    className={`flex cursor-pointer flex-col justify-between rounded-xl border p-4 text-left text-xs transition ${
-                      novelty === lvl
-                        ? "border-white bg-white/12 font-semibold text-white"
-                        : "border-white/10 bg-[#121216] text-[#a2a2ac] hover:border-white/25"
-                    }`}
-                  >
-                    <span>{lvl}</span>
-                    {novelty === lvl && <Sparkles className="mt-3 h-4 w-4 text-emerald-300" />}
-                  </button>
-                ))}
-              </div>
 
-              <div className="mt-6">
-                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-[#b5b5be]">
+              <div className="mt-6 rounded-3xl border border-white/15 bg-[#141418] p-5 text-left shadow-[0_8px_32px_rgba(0,0,0,0.45)]">
+                <div className="mb-2 text-[11px] font-medium text-[#8e8e98]">
+                  Innovation Level
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {(
+                    [
+                      "Incremental Upgrade",
+                      "Substantial Innovation",
+                      "Breakthrough / Radical New Category",
+                    ] as const
+                  ).map((lvl) => (
+                    <button
+                      key={lvl}
+                      type="button"
+                      onClick={() => setNovelty(lvl)}
+                      className={`cursor-pointer rounded-full border px-4 py-2 text-xs transition ${
+                        novelty === lvl
+                          ? "border-white bg-white font-semibold text-[#050505]"
+                          : "border-white/12 bg-[#1c1c22] text-[#c5c5ce] hover:border-white/30 hover:text-white"
+                      }`}
+                    >
+                      {lvl}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="mt-5 mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] font-medium text-[#8e8e98]">
                     Primary Target Age Group
                   </span>
-                  <span className="text-[11px] text-emerald-300/90">
-                    Fresh randomized personas matched to age &amp; product every run
+                  <span className="text-[11px] text-[#7c7c86]">
+                    Fresh randomized personas every run
                   </span>
                 </div>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="flex flex-wrap gap-2">
                   {TARGET_AGE_GROUPS.map((grp) => {
                     const isPicked = targetAgeGroup === grp.id;
                     return (
@@ -1522,14 +1561,13 @@ export default function StudioWorkspace({
                         key={grp.id}
                         type="button"
                         onClick={() => setTargetAgeGroup(grp.id)}
-                        className={`cursor-pointer rounded-xl border p-3 text-left transition ${
+                        className={`cursor-pointer rounded-full border px-3.5 py-2 text-xs transition ${
                           isPicked
-                            ? "border-emerald-400 bg-emerald-500/12 text-white shadow-[0_0_0_1px_rgba(52,211,153,0.35)]"
-                            : "border-white/10 bg-[#121216] text-[#a2a2ac] hover:border-white/25"
+                            ? "border-white bg-white font-semibold text-[#050505]"
+                            : "border-white/12 bg-[#1c1c22] text-[#c5c5ce] hover:border-white/30 hover:text-white"
                         }`}
                       >
-                        <div className="text-xs font-semibold text-white">{grp.label}</div>
-                        <div className="mt-0.5 text-[10px] text-[#8e8e98]">{grp.tag}</div>
+                        {grp.label}
                       </button>
                     );
                   })}
@@ -1555,36 +1593,36 @@ export default function StudioWorkspace({
               pctComplete < 25 ? 0 : pctComplete < 65 ? 1 : pctComplete < 88 ? 2 : 3;
 
             return (
-              <div>
-                <h2 className="text-xl font-semibold text-white">
-                  Core USP &amp; Synthetic Persona Cohort Size
+              <div className="mx-auto w-full max-w-2xl">
+                <h2 className="text-3xl font-medium tracking-tight text-white">
+                  Core USP &amp; cohort scale.
                 </h2>
-                <p className="mt-1 text-sm text-[#9a9aa3]">
-                  Powered by <span className="text-white font-medium">1.47 Crore (14.7 Million) Indian Consumer Profiles</span> across 98 Parquet shards.
+                <p className="mt-2 text-sm text-[#8e8e98]">
+                  Powered by 1.47 Crore Indian consumer profiles across 98 Parquet shards.
                 </p>
 
-                <textarea
-                  rows={3}
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  disabled={simLoading}
-                  placeholder="15g plant protein, zero refined sugar, brewed for urban commuters..."
-                  className="mt-4 w-full rounded-xl border border-white/15 bg-[#121216] px-4 py-3 text-sm text-white outline-none focus:border-white/40 disabled:opacity-50"
-                />
+                <div className="mt-6 rounded-3xl border border-white/15 bg-[#141418] p-5 text-left shadow-[0_8px_32px_rgba(0,0,0,0.45)]">
+                  <textarea
+                    rows={3}
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    disabled={simLoading}
+                    placeholder="Describe your product USP (e.g. 15g plant protein, zero refined sugar, brewed for urban commuters)..."
+                    className="w-full resize-none bg-transparent text-sm text-white placeholder-[#72727c] outline-none disabled:opacity-50"
+                  />
 
-                {!simLoading ? (
-                  <>
-                    <div className="mt-5">
+                  {!simLoading ? (
+                    <div className="mt-4 border-t border-white/10 pt-4">
                       <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-xs font-semibold uppercase tracking-wider text-[#b5b5be]">
-                          Select Simulation Cohort Scale
+                        <span className="text-[11px] font-medium text-[#8e8e98]">
+                          Cohort Scale
                         </span>
-                        <span className="rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">
-                          Selected: {parsedCohort.toLocaleString("en-IN")} Personas &bull; Est: {est.label}
+                        <span className="text-[11px] text-[#a2a2ac]">
+                          {parsedCohort.toLocaleString("en-IN")} Personas &bull; Est: {est.label}
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                      <div className="flex flex-wrap gap-2">
                         {COHORT_SCALE_TIERS.map((tier) => {
                           const isSelected = parsedCohort === tier.value;
                           return (
@@ -1592,35 +1630,21 @@ export default function StudioWorkspace({
                               key={tier.id}
                               type="button"
                               onClick={() => setSampleSize(String(tier.value))}
-                              className={`cursor-pointer rounded-xl border p-3.5 text-left transition ${
+                              className={`cursor-pointer rounded-full border px-3.5 py-2 text-xs transition ${
                                 isSelected
-                                  ? "border-emerald-400 bg-emerald-500/10 shadow-[0_0_0_1px_rgba(52,211,153,0.4)]"
-                                  : "border-white/10 bg-[#121216] hover:border-white/25"
+                                  ? "border-white bg-white font-semibold text-[#050505]"
+                                  : "border-white/12 bg-[#1c1c22] text-[#c5c5ce] hover:border-white/30 hover:text-white"
                               }`}
                             >
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="font-mono text-sm font-bold text-white">{tier.title}</span>
-                                <span
-                                  className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                                    isSelected
-                                      ? "bg-emerald-400 text-[#050505]"
-                                      : "bg-white/10 text-[#b5b5be]"
-                                  }`}
-                                >
-                                  {tier.tag}
-                                </span>
-                              </div>
-                              <p className="mt-1.5 text-[11px] leading-relaxed text-[#9a9aa3]">
-                                {tier.subtitle}
-                              </p>
+                              {tier.title} &middot; {tier.tag}
                             </button>
                           );
                         })}
                       </div>
 
-                      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#121216] px-3.5 py-2.5">
-                        <label className="text-xs text-[#9a9aa3]">
-                          Custom Cohort Scale (1,000 – 1,47,00,000)
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <label className="text-[11px] text-[#7c7c86]">
+                          Custom scale (1,000 – 1,47,00,000)
                         </label>
                         <input
                           type="number"
@@ -1629,82 +1653,72 @@ export default function StudioWorkspace({
                           step={1000}
                           value={sampleSize}
                           onChange={(e) => setSampleSize(e.target.value)}
-                          className="w-40 rounded-lg border border-white/15 bg-[#09090b] px-3 py-1.5 font-mono text-xs font-semibold text-white outline-none focus:border-emerald-400"
+                          className="w-36 rounded-full border border-white/15 bg-[#1c1c22] px-3.5 py-1.5 font-mono text-xs text-white outline-none focus:border-white/40"
                         />
                       </div>
                     </div>
-                  </>
-                ) : (
-                  <div className="mt-5 rounded-2xl border border-emerald-400/30 bg-[#0b110e] p-5">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-300">
-                          Execution Telemetry &amp; Live Cohort Scan
-                        </div>
-                        <div className="mt-1 font-mono text-sm font-bold text-white">
-                          Scanning {parsedCohort.toLocaleString("en-IN")} / 1,47,00,000 Consumer Profiles...
-                        </div>
+                  ) : (
+                    <div className="mt-4 border-t border-white/10 pt-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span className="font-medium text-white">
+                          Scanning {parsedCohort.toLocaleString("en-IN")} / 1,47,00,000 profiles...
+                        </span>
+                        <span className="font-mono text-[#8e8e98]">
+                          {formatElapsedClock(simElapsedSec)} / ~{formatElapsedClock(estRemSec)}
+                        </span>
                       </div>
-                      <div className="text-right font-mono text-xs">
-                        <div className="font-semibold text-white">Elapsed: {formatElapsedClock(simElapsedSec)}</div>
-                        <div className="text-[#8e8e98]">
-                          Est. remaining: {formatElapsedClock(estRemSec)} ({est.label})
-                        </div>
+                      <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                        <div
+                          className="h-full bg-white transition-all duration-700"
+                          style={{ width: `${pctComplete}%` }}
+                        />
                       </div>
-                    </div>
-
-                    <div className="mt-3.5 h-2 w-full overflow-hidden rounded-full bg-white/10">
-                      <div
-                        className="h-full bg-emerald-400 transition-all duration-700"
-                        style={{ width: `${pctComplete}%` }}
-                      />
-                    </div>
-
-                    <div className="mt-4 space-y-2 text-xs">
-                      {pipelineStages.map((stage, sIdx) => {
-                        const isDone = sIdx < activeStageIdx;
-                        const isActive = sIdx === activeStageIdx;
-                        return (
-                          <div
-                            key={stage}
-                            className={`flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 ${
-                              isActive
-                                ? "bg-emerald-500/15 font-semibold text-white"
-                                : isDone
-                                ? "text-emerald-300"
-                                : "text-[#6e6e78]"
-                            }`}
-                          >
-                            <span
-                              className={`h-2 w-2 shrink-0 rounded-full ${
+                      <div className="mt-3 space-y-1.5 text-xs">
+                        {pipelineStages.map((stage, sIdx) => {
+                          const isDone = sIdx < activeStageIdx;
+                          const isActive = sIdx === activeStageIdx;
+                          return (
+                            <div
+                              key={stage}
+                              className={`flex items-center gap-2 ${
                                 isActive
-                                  ? "animate-pulse bg-emerald-400"
+                                  ? "font-medium text-white"
                                   : isDone
-                                  ? "bg-emerald-400"
-                                  : "bg-white/20"
+                                  ? "text-[#a2a2ac]"
+                                  : "text-[#5a5a64]"
                               }`}
-                            />
-                            <span>{stage}</span>
-                          </div>
-                        );
-                      })}
+                            >
+                              <span
+                                className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                                  isActive
+                                    ? "animate-pulse bg-white"
+                                    : isDone
+                                    ? "bg-white/70"
+                                    : "bg-white/15"
+                                }`}
+                              />
+                              <span>{stage}</span>
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
             );
           })()}
 
           {stepIdx > 0 && (
-            <div className="mt-7 flex items-center justify-between border-t border-white/10 pt-5">
+            <div className="mx-auto mt-6 flex max-w-xl items-center justify-between">
               <button
                 type="button"
                 onClick={() => goToStep(stepIdx - 1)}
                 disabled={simLoading}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/15 px-4 py-2 text-xs font-medium text-[#c5c5ce] hover:bg-white/5 disabled:opacity-35"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium text-[#8e8e98] transition hover:bg-white/5 hover:text-white disabled:opacity-35"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
-                <span>Previous</span>
+                <span>Back</span>
               </button>
 
               {stepIdx < totalSteps - 1 ? (
@@ -1714,9 +1728,9 @@ export default function StudioWorkspace({
                     setSimError("");
                     goToStep(stepIdx + 1);
                   }}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white px-5 py-2 text-xs font-semibold text-[#050505] hover:bg-[#e5e5ea]"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white px-5 py-2 text-xs font-semibold text-[#050505] transition hover:bg-[#e5e5ea]"
                 >
-                  <span>Next Step</span>
+                  <span>Continue</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </button>
               ) : (
@@ -1724,10 +1738,10 @@ export default function StudioWorkspace({
                   type="button"
                   onClick={() => runMarketSimulation()}
                   disabled={simLoading}
-                  className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-white px-6 py-2.5 text-xs font-semibold text-[#050505] hover:bg-[#e5e5ea] disabled:opacity-50"
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-white px-6 py-2.5 text-xs font-semibold text-[#050505] transition hover:bg-[#e5e5ea] disabled:opacity-50"
                 >
                   <Sparkles className="h-3.5 w-3.5" />
-                  <span>{simLoading ? "Running Neural Simulation..." : "Run Simulation (1 Credit)"}</span>
+                  <span>{simLoading ? "Running Simulation..." : "Run Simulation"}</span>
                 </button>
               )}
             </div>
