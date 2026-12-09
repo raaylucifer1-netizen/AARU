@@ -92,6 +92,8 @@ const LOGIN_CSS = `
   object-fit: cover;
   object-position: 100% 50%;
   display: block;
+  transform: translateZ(0);
+  will-change: transform;
   -webkit-user-drag: none;
 }
 .photo-img--wide { display: none; }
@@ -157,11 +159,12 @@ const LOGIN_CSS = `
   height: 922px;
   border-radius: 26px;
   overflow: hidden;
-  background: rgba(254,254,254,.90);
-  backdrop-filter: blur(28px) saturate(160%);
-  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  background: rgba(254,254,254,.92);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
   border: 1px solid rgba(0,0,0,.036);
   box-shadow: var(--card-shadow);
+  transform: translateZ(0);
 }
 .card-in { position: relative; width: 613px; height: 922px; transform-origin: left top; }
 .col { position: absolute; left: 62px; width: 488px; }
@@ -728,8 +731,8 @@ function SignalLoginContent() {
       }> = [
         {
           sel: ".card",
-          delay: 40,
-          duration: 820,
+          delay: 0,
+          duration: 320,
           easing: ease,
           from: {
             opacity: 0,
@@ -739,16 +742,16 @@ function SignalLoginContent() {
         },
         {
           sel: ".badge",
-          delay: 120,
-          duration: 480,
+          delay: 40,
+          duration: 240,
           easing: softEase,
           from: { opacity: 0, transform: "translateY(8px)" },
           to: { opacity: 1, transform: "none" },
         },
         {
           sel: "#hl1",
-          delay: 240,
-          duration: 760,
+          delay: 80,
+          duration: 300,
           easing: ease,
           from: {
             opacity: 0,
@@ -759,8 +762,8 @@ function SignalLoginContent() {
         },
         {
           sel: "#hl2",
-          delay: 330,
-          duration: 760,
+          delay: 120,
+          duration: 300,
           easing: ease,
           from: {
             opacity: 0,
@@ -771,64 +774,64 @@ function SignalLoginContent() {
         },
         {
           sel: "#h1",
-          delay: 470,
-          duration: 620,
+          delay: 150,
+          duration: 260,
           easing: ease,
           from: { opacity: 0, transform: "translateY(10px)" },
           to: { opacity: 1, transform: "none" },
         },
         {
           sel: "#sub",
-          delay: 570,
-          duration: 560,
+          delay: 180,
+          duration: 240,
           easing: ease,
           from: { opacity: 0, transform: "translateY(10px)" },
           to: { opacity: 1, transform: "none" },
         },
         {
           sel: "#email",
-          delay: 720,
-          duration: 520,
+          delay: 210,
+          duration: 220,
           easing: softEase,
           from: { opacity: 0, transform: "translateY(8px)" },
           to: { opacity: 1, transform: "none" },
         },
         {
           sel: "#pw",
-          delay: 790,
-          duration: 520,
+          delay: 230,
+          duration: 220,
           easing: softEase,
           from: { opacity: 0, transform: "translateY(8px)" },
           to: { opacity: 1, transform: "none" },
         },
         {
           sel: "#loginBtn",
-          delay: 930,
-          duration: 560,
+          delay: 260,
+          duration: 220,
           easing: ease,
           from: { opacity: 0, transform: "translateY(8px)" },
           to: { opacity: 1, transform: "none" },
         },
         {
           sel: ".divider",
-          delay: 1060,
-          duration: 440,
+          delay: 290,
+          duration: 180,
           easing: softEase,
           from: { opacity: 0, transform: "translateY(6px)" },
           to: { opacity: 1, transform: "none" },
         },
         {
           sel: "#gBtn",
-          delay: 1150,
-          duration: 540,
+          delay: 310,
+          duration: 200,
           easing: ease,
           from: { opacity: 0, transform: "translateY(8px)" },
           to: { opacity: 1, transform: "none" },
         },
         {
           sel: "#bottom",
-          delay: 1260,
-          duration: 500,
+          delay: 330,
+          duration: 180,
           easing: softEase,
           from: { opacity: 0, transform: "translateY(6px)" },
           to: { opacity: 1, transform: "none" },

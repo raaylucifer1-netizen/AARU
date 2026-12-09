@@ -19,9 +19,15 @@ export default async function StudioRootPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Local JWKS claim check (avoids blocking every reload with a remote Auth network round-trip)
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const userId = claimsData?.claims?.sub ? String(claimsData.claims.sub) : null;
+  const userEmail =
+    typeof claimsData?.claims?.email === "string" ? claimsData.claims.email : "";
+  const userMeta = (claimsData?.claims?.user_metadata || {}) as Record<string, unknown>;
+  const user = userId
+    ? { id: userId, email: userEmail, user_metadata: userMeta }
+    : null;
 
   const sp = await searchParams;
   const navParam = typeof sp.nav === "string" ? sp.nav : "adoption";
@@ -86,19 +92,19 @@ export default async function StudioRootPage({
       .select("*")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false })
-      .limit(20),
+      .limit(8),
     supabase
       .from("interview_chats")
       .select("*")
       .eq("user_id", user.id)
       .order("updated_at", { ascending: false })
-      .limit(15),
+      .limit(8),
     supabase
       .from("focus_groups")
       .select("*")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false })
-      .limit(15),
+      .limit(8),
   ]);
 
   const profile: ProfileRow = profileRow || {

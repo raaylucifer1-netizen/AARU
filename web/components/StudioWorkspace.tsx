@@ -292,15 +292,14 @@ export default function StudioWorkspace({
 
   const totalSteps = 6;
 
-  // GSAP upward slide + smooth center scroll when question advances
+  // Fast transition without blocking scroll or clicks
   useEffect(() => {
     if (stepCardRef.current) {
       gsap.fromTo(
         stepCardRef.current,
-        { y: 24, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.35, ease: "power3.out" }
+        { y: 12, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.16, ease: "power2.out" }
       );
-      stepCardRef.current.scrollIntoView({ behavior: "smooth", block: "center" });
     }
   }, [stepIdx, activeTool]);
 
@@ -308,8 +307,8 @@ export default function StudioWorkspace({
     if (subOptionRef.current && industryPicked) {
       gsap.fromTo(
         subOptionRef.current,
-        { x: 18, opacity: 0 },
-        { x: 0, opacity: 1, duration: 0.28, ease: "power2.out" }
+        { x: 10, opacity: 0 },
+        { x: 0, opacity: 1, duration: 0.14, ease: "power2.out" }
       );
     }
   }, [industry, industryPicked]);
@@ -1742,7 +1741,7 @@ export default function StudioWorkspace({
     <div className="flex h-screen w-full overflow-hidden bg-[#050505] text-[#f5f5f7]">
       {/* COLLAPSIBLE UNSTOP / CHATGPT-STYLE SIDEBAR: w-64 expanded <-> w-20 minimized icon rail */}
       <aside
-        className={`relative flex h-full shrink-0 flex-col border-r border-white/10 bg-[#09090b] transition-all duration-300 ${
+        className={`relative flex h-full shrink-0 flex-col border-r border-white/10 bg-[#09090b] transition-[width] duration-150 ${
           sidebarExpanded ? "w-64" : "w-20"
         }`}
       >
