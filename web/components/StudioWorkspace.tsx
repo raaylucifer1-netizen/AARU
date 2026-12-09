@@ -2100,8 +2100,8 @@ export default function StudioWorkspace({
         playsInline
         style={{
           filter: isLight
-            ? "brightness(0.95) saturate(1.05)"
-            : "brightness(0.36) contrast(1.18) saturate(0.72) hue-rotate(195deg)",
+            ? "brightness(1.03) contrast(1.04) saturate(1.10)"
+            : "brightness(0.38) contrast(1.16) saturate(0.78) hue-rotate(195deg)",
         }}
       />
       {!isLight && (
@@ -2109,26 +2109,32 @@ export default function StudioWorkspace({
           className="pointer-events-none fixed inset-0 z-0"
           style={{
             background:
-              "radial-gradient(circle at 50% 25%, rgba(12,20,38,0.28), rgba(6,9,18,0.68))",
+              "radial-gradient(circle at 50% 25%, rgba(10,18,36,0.22), rgba(5,8,16,0.62))",
           }}
         />
       )}
 
       <div className="relative z-10 flex h-full w-full overflow-hidden">
-      {/* COLLAPSIBLE AARU SIDEBAR: frosted glass over lake stage */}
+      {/* COLLAPSIBLE AARU SIDEBAR: frosted glass over lake stage (theme-aware) */}
       <aside
-        className={`relative flex h-full shrink-0 flex-col border-r border-white/[0.09] bg-[rgba(24,24,27,0.84)] text-[#f5f5f7] backdrop-blur-[20px] transition-[width] duration-150 ${
-          sidebarExpanded ? "w-64" : "w-20"
-        }`}
+        className={`relative flex h-full shrink-0 flex-col border-r backdrop-blur-[22px] transition-[width,background-color,color,border-color] duration-200 ${
+          isLight
+            ? "border-black/[0.08] bg-[rgba(248,250,252,0.82)] text-[#0f172a]"
+            : "border-white/[0.09] bg-[rgba(20,20,24,0.82)] text-[#f5f5f7]"
+        } ${sidebarExpanded ? "w-64" : "w-20"}`}
       >
         <div
-          className={`flex items-center border-b border-white/10 px-3 py-3.5 ${
-            sidebarExpanded ? "justify-between" : "justify-center"
-          }`}
+          className={`flex items-center border-b px-3 py-3.5 ${
+            isLight ? "border-black/[0.08]" : "border-white/10"
+          } ${sidebarExpanded ? "justify-between" : "justify-center"}`}
         >
           {sidebarExpanded && (
             <div className="flex min-w-0 items-center gap-2">
-              <span className="truncate text-sm font-semibold tracking-tight text-white">
+              <span
+                className={`truncate text-sm font-semibold tracking-tight ${
+                  isLight ? "text-[#0f172a]" : "text-white"
+                }`}
+              >
                 AARU Studio
               </span>
             </div>
@@ -2137,7 +2143,11 @@ export default function StudioWorkspace({
           <button
             type="button"
             onClick={() => setSidebarExpanded((prev) => !prev)}
-            className="cursor-pointer rounded-lg p-1.5 text-[#8e8e98] hover:bg-white/5 hover:text-white"
+            className={`cursor-pointer rounded-lg p-1.5 transition ${
+              isLight
+                ? "text-[#475569] hover:bg-black/[0.06] hover:text-[#0f172a]"
+                : "text-[#8e8e98] hover:bg-white/5 hover:text-white"
+            }`}
             aria-label={sidebarExpanded ? "Minimize sidebar" : "Expand sidebar"}
             title={sidebarExpanded ? "Collapse sidebar" : "Expand sidebar"}
           >
@@ -2152,7 +2162,11 @@ export default function StudioWorkspace({
         {/* 5 ENGINE MODES */}
         <div className="px-2.5 pt-3 pb-2">
           {sidebarExpanded && (
-            <div className="mb-1.5 px-2 text-[10px] font-semibold uppercase tracking-widest text-[#686872]">
+            <div
+              className={`mb-1.5 px-2 text-[10px] font-semibold uppercase tracking-widest ${
+                isLight ? "text-[#64748b]" : "text-[#686872]"
+              }`}
+            >
               5 Engine Modes
             </div>
           )}
@@ -2174,7 +2188,11 @@ export default function StudioWorkspace({
                       sidebarExpanded ? "gap-2.5 px-2.5 text-left" : "justify-center px-0"
                     } ${
                       active
-                        ? "bg-white/12 text-white"
+                        ? isLight
+                          ? "bg-black/[0.08] text-[#0f172a]"
+                          : "bg-white/12 text-white"
+                        : isLight
+                        ? "text-[#334155] hover:bg-black/[0.05] hover:text-[#0f172a]"
                         : "text-[#9a9aa3] hover:bg-white/5 hover:text-white"
                     }`}
                   >
@@ -2184,7 +2202,11 @@ export default function StudioWorkspace({
                         <div className="truncate text-xs font-semibold">
                           {tool.num}. {tool.label}
                         </div>
-                        <div className="truncate text-[10px] text-[#6d6d77]">
+                        <div
+                          className={`truncate text-[10px] ${
+                            isLight ? "text-[#64748b]" : "text-[#6d6d77]"
+                          }`}
+                        >
                           {tool.shortDesc}
                         </div>
                       </div>
@@ -2192,7 +2214,13 @@ export default function StudioWorkspace({
                   </button>
 
                   {!sidebarExpanded && (
-                    <div className="pointer-events-none absolute top-1/2 left-full z-50 ml-2.5 -translate-y-1/2 whitespace-nowrap rounded-lg border border-white/15 bg-[#121216] px-2.5 py-1.5 text-[11px] font-medium text-white opacity-0 shadow-xl transition-opacity group-hover:opacity-100">
+                    <div
+                      className={`pointer-events-none absolute top-1/2 left-full z-50 ml-2.5 -translate-y-1/2 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-[11px] font-medium opacity-0 shadow-xl transition-opacity group-hover:opacity-100 ${
+                        isLight
+                          ? "border-black/10 bg-white text-[#0f172a]"
+                          : "border-white/15 bg-[#121216] text-white"
+                      }`}
+                    >
                       {tool.num}. {tool.label}
                     </div>
                   )}
@@ -2204,14 +2232,22 @@ export default function StudioWorkspace({
 
         {/* SAVED HISTORY (RLS ISOLATED) */}
         {sidebarExpanded ? (
-          <div className="mt-2 flex-1 overflow-y-auto border-t border-white/10 px-3 py-3">
-            <div className="mb-2 flex items-center gap-1.5 px-1 text-[10px] font-semibold uppercase tracking-widest text-[#686872]">
+          <div
+            className={`mt-2 flex-1 overflow-y-auto border-t px-3 py-3 ${
+              isLight ? "border-black/[0.08]" : "border-white/10"
+            }`}
+          >
+            <div
+              className={`mb-2 flex items-center gap-1.5 px-1 text-[10px] font-semibold uppercase tracking-widest ${
+                isLight ? "text-[#64748b]" : "text-[#686872]"
+              }`}
+            >
               <History className="h-3 w-3" />
               <span>Saved History (Private RLS)</span>
             </div>
 
             {simulations.length === 0 && interviews.length === 0 && focusGroups.length === 0 ? (
-              <p className="px-1 text-xs text-[#64646e]">
+              <p className={`px-1 text-xs ${isLight ? "text-[#64748b]" : "text-[#64646e]"}`}>
                 No saved runs yet. Complete a run to store it privately here.
               </p>
             ) : (
@@ -2223,12 +2259,16 @@ export default function StudioWorkspace({
                     onClick={() => loadSavedSimulation(s)}
                     className={`w-full cursor-pointer rounded-lg px-2.5 py-2 text-left transition ${
                       selectedSim?.id === s.id
-                        ? "bg-white/10 text-white"
+                        ? isLight
+                          ? "bg-black/[0.08] text-[#0f172a]"
+                          : "bg-white/10 text-white"
+                        : isLight
+                        ? "text-[#334155] hover:bg-black/[0.05]"
                         : "text-[#a4a4ae] hover:bg-white/5"
                     }`}
                   >
                     <div className="truncate text-xs font-medium">{s.title}</div>
-                    <div className="text-[10px] text-[#686872]">
+                    <div className={`text-[10px] ${isLight ? "text-[#64748b]" : "text-[#686872]"}`}>
                       Sim &bull; {s.created_at.slice(0, 10)}
                     </div>
                   </button>
@@ -2246,14 +2286,18 @@ export default function StudioWorkspace({
                     }}
                     className={`w-full cursor-pointer rounded-lg px-2.5 py-2 text-left transition ${
                       activeChatId === c.id && activeTool === "interview"
-                        ? "bg-white/10 text-white"
+                        ? isLight
+                          ? "bg-black/[0.08] text-[#0f172a]"
+                          : "bg-white/10 text-white"
+                        : isLight
+                        ? "text-[#334155] hover:bg-black/[0.05]"
                         : "text-[#a4a4ae] hover:bg-white/5"
                     }`}
                   >
                     <div className="truncate text-xs font-medium">
                       Chat: {String(c.persona_profile?.persona_id || "Persona")}
                     </div>
-                    <div className="text-[10px] text-[#686872]">
+                    <div className={`text-[10px] ${isLight ? "text-[#64748b]" : "text-[#686872]"}`}>
                       Interview &bull; {c.messages?.length || 0} msgs
                     </div>
                   </button>
@@ -2269,14 +2313,18 @@ export default function StudioWorkspace({
                     }}
                     className={`w-full cursor-pointer rounded-lg px-2.5 py-2 text-left transition ${
                       selectedFocus?.id === f.id && activeTool === "focus_group"
-                        ? "bg-white/10 text-white"
+                        ? isLight
+                          ? "bg-black/[0.08] text-[#0f172a]"
+                          : "bg-white/10 text-white"
+                        : isLight
+                        ? "text-[#334155] hover:bg-black/[0.05]"
                         : "text-[#a4a4ae] hover:bg-white/5"
                     }`}
                   >
                     <div className="truncate text-xs font-medium">
                       FG: {String((f.config?.product as Record<string, unknown>)?.name || "Panel")}
                     </div>
-                    <div className="text-[10px] text-[#686872]">
+                    <div className={`text-[10px] ${isLight ? "text-[#64748b]" : "text-[#686872]"}`}>
                       Focus Group &bull; {f.created_at.slice(0, 10)}
                     </div>
                   </button>
@@ -2289,24 +2337,42 @@ export default function StudioWorkspace({
         )}
 
         {/* BOTTOM PINNED FOOTER */}
-        <div className="border-t border-white/10 bg-[#070709] p-2.5">
+        <div
+          className={`border-t p-2.5 ${
+            isLight
+              ? "border-black/[0.08] bg-[rgba(241,245,249,0.78)]"
+              : "border-white/10 bg-[rgba(12,12,15,0.75)]"
+          }`}
+        >
           {sidebarExpanded && (
             <>
               {isAuthenticated && !isFounder && (
-                <div className="mb-2 flex items-center justify-between rounded-xl border border-white/10 bg-[#101014] px-3 py-2 text-[11px]">
-                  <span className="text-[#8e8e98]">Credits</span>
-                  <span className="font-semibold text-white">
+                <div
+                  className={`mb-2 flex items-center justify-between rounded-xl border px-3 py-2 text-[11px] ${
+                    isLight
+                      ? "border-black/10 bg-white/80"
+                      : "border-white/10 bg-[#101014]"
+                  }`}
+                >
+                  <span className={isLight ? "text-[#475569]" : "text-[#8e8e98]"}>Credits</span>
+                  <span className={`font-semibold ${isLight ? "text-[#0f172a]" : "text-white"}`}>
                     {credits.simulations_remaining} Sim &bull; {credits.interviews_remaining} Chat &bull;{" "}
                     {credits.focus_groups_remaining} FG
                   </span>
                 </div>
               )}
 
-              <div className="mb-2 flex items-center justify-between px-1 text-[11px] text-[#7c7c86]">
+              <div
+                className={`mb-2 flex items-center justify-between px-1 text-[11px] ${
+                  isLight ? "text-[#475569]" : "text-[#7c7c86]"
+                }`}
+              >
                 <button
                   type="button"
                   onClick={() => setLegalModal("privacy")}
-                  className="inline-flex cursor-pointer items-center gap-1 hover:text-white"
+                  className={`inline-flex cursor-pointer items-center gap-1 ${
+                    isLight ? "hover:text-[#0f172a]" : "hover:text-white"
+                  }`}
                 >
                   <Shield className="h-3 w-3" />
                   <span>Privacy</span>
@@ -2314,7 +2380,9 @@ export default function StudioWorkspace({
                 <button
                   type="button"
                   onClick={() => setLegalModal("terms")}
-                  className="inline-flex cursor-pointer items-center gap-1 hover:text-white"
+                  className={`inline-flex cursor-pointer items-center gap-1 ${
+                    isLight ? "hover:text-[#0f172a]" : "hover:text-white"
+                  }`}
                 >
                   <FileText className="h-3 w-3" />
                   <span>Terms</span>
@@ -2328,9 +2396,11 @@ export default function StudioWorkspace({
               <Link
                 href="/login"
                 title="Sign in to AARU Studio"
-                className={`flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white text-xs font-semibold text-[#050505] transition hover:bg-[#e7e7ec] ${
-                  sidebarExpanded ? "w-full px-3 py-2.5" : "mx-auto h-9 w-9 p-0"
-                }`}
+                className={`flex items-center justify-center gap-2 rounded-xl border text-xs font-semibold transition ${
+                  isLight
+                    ? "border-black/10 bg-[#0f172a] text-white hover:bg-[#1e293b]"
+                    : "border-white/15 bg-white text-[#050505] hover:bg-[#e7e7ec]"
+                } ${sidebarExpanded ? "w-full px-3 py-2.5" : "mx-auto h-9 w-9 p-0"}`}
               >
                 <User className="h-3.5 w-3.5 shrink-0" />
                 {sidebarExpanded && <span>Log in / Sign up</span>}
@@ -2338,7 +2408,13 @@ export default function StudioWorkspace({
             ) : (
               <>
                 {userMenuOpen && (
-                  <div className="absolute bottom-full left-0 z-50 mb-2 w-60 rounded-2xl border border-white/12 bg-[#16161b] p-2 shadow-[0_20px_50px_rgba(0,0,0,0.85)] backdrop-blur-xl">
+                  <div
+                    className={`absolute bottom-full left-0 z-50 mb-2 w-60 rounded-2xl border p-2 shadow-[0_20px_50px_rgba(0,0,0,0.45)] backdrop-blur-xl ${
+                      isLight
+                        ? "border-black/10 bg-white/95 text-[#0f172a]"
+                        : "border-white/12 bg-[#16161b] text-white"
+                    }`}
+                  >
                     <div className="flex items-center gap-2.5 rounded-xl px-2.5 py-2">
                       {profile.avatar_url ? (
                         // eslint-disable-next-line @next/next/no-img-element
@@ -2349,17 +2425,25 @@ export default function StudioWorkspace({
                           className="h-8 w-8 shrink-0 rounded-full object-cover"
                         />
                       ) : (
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/15 text-xs font-bold text-white">
+                        <div
+                          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                            isLight ? "bg-black/10 text-[#0f172a]" : "bg-white/15 text-white"
+                          }`}
+                        >
                           {(profile.full_name || profile.email || "A")[0].toUpperCase()}
                         </div>
                       )}
                       <div className="min-w-0 flex-1">
-                        <div className="truncate text-xs font-semibold text-white">
+                        <div
+                          className={`truncate text-xs font-semibold ${
+                            isLight ? "text-[#0f172a]" : "text-white"
+                          }`}
+                        >
                           {profile.full_name || profile.email.split("@")[0]}
                         </div>
                         {roleBadgeLabel && (
                           <div className="mt-0.5 flex items-center gap-1.5">
-                            <span className="inline-block rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2 py-0.5 text-[9px] font-semibold tracking-wider text-emerald-300">
+                            <span className="inline-block rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2 py-0.5 text-[9px] font-semibold tracking-wider text-emerald-500">
                               {roleBadgeLabel}
                             </span>
                           </div>
@@ -2367,14 +2451,18 @@ export default function StudioWorkspace({
                       </div>
                     </div>
 
-                    <div className="my-1.5 border-t border-white/10" />
+                    <div className={`my-1.5 border-t ${isLight ? "border-black/10" : "border-white/10"}`} />
 
                     <Link
                       href="/profile"
                       onClick={() => setUserMenuOpen(false)}
-                      className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-medium text-[#d7d7de] transition hover:bg-white/8 hover:text-white"
+                      className={`flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-medium transition ${
+                        isLight
+                          ? "text-[#334155] hover:bg-black/[0.05] hover:text-[#0f172a]"
+                          : "text-[#d7d7de] hover:bg-white/8 hover:text-white"
+                      }`}
                     >
-                      <User className="h-3.5 w-3.5 text-[#8e8e98]" />
+                      <User className="h-3.5 w-3.5 opacity-70" />
                       <span>Profile</span>
                     </Link>
 
@@ -2382,9 +2470,13 @@ export default function StudioWorkspace({
                       <Link
                         href="/admin"
                         onClick={() => setUserMenuOpen(false)}
-                        className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-medium text-[#f3d97d] transition hover:bg-white/8"
+                        className={`flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-medium transition ${
+                          isLight
+                            ? "text-[#0f172a] hover:bg-black/[0.05]"
+                            : "text-white hover:bg-white/8"
+                        }`}
                       >
-                        <Shield className="h-3.5 w-3.5 text-[#D4AF37]" />
+                        <Shield className="h-3.5 w-3.5 text-[#F49D70]" />
                         <span>Founder Admin Vault</span>
                       </Link>
                     )}
@@ -2392,9 +2484,13 @@ export default function StudioWorkspace({
                     <form action="/auth/signout" method="post">
                       <button
                         type="submit"
-                        className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-[#d7d7de] transition hover:bg-white/8 hover:text-white"
+                        className={`flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs font-medium transition ${
+                          isLight
+                            ? "text-[#334155] hover:bg-black/[0.05] hover:text-[#0f172a]"
+                            : "text-[#d7d7de] hover:bg-white/8 hover:text-white"
+                        }`}
                       >
-                        <LogOut className="h-3.5 w-3.5 text-[#8e8e98]" />
+                        <LogOut className="h-3.5 w-3.5 opacity-70" />
                         <span>Sign Out</span>
                       </button>
                     </form>
@@ -2405,9 +2501,11 @@ export default function StudioWorkspace({
                   type="button"
                   onClick={() => setUserMenuOpen((prev) => !prev)}
                   title="Account & Plan Menu"
-                  className={`flex cursor-pointer items-center gap-2.5 rounded-xl border border-white/10 bg-[#111115] text-left transition hover:border-white/25 ${
-                    sidebarExpanded ? "w-full px-2.5 py-2" : "mx-auto justify-center p-1.5"
-                  }`}
+                  className={`flex cursor-pointer items-center gap-2.5 rounded-xl border text-left transition ${
+                    isLight
+                      ? "border-black/10 bg-white/80 hover:border-black/25"
+                      : "border-white/10 bg-[#111115] hover:border-white/25"
+                  } ${sidebarExpanded ? "w-full px-2.5 py-2" : "mx-auto justify-center p-1.5"}`}
                 >
                   {profile.avatar_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -2418,23 +2516,39 @@ export default function StudioWorkspace({
                       className="h-7 w-7 shrink-0 rounded-full object-cover"
                     />
                   ) : (
-                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/15 text-xs font-bold text-white">
+                    <div
+                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                        isLight ? "bg-black/10 text-[#0f172a]" : "bg-white/15 text-white"
+                      }`}
+                    >
                       {(profile.full_name || profile.email || "A")[0].toUpperCase()}
                     </div>
                   )}
                   {sidebarExpanded && (
                     <>
                       <div className="min-w-0 flex-1">
-                        <div className="truncate text-xs font-semibold text-white">
+                        <div
+                          className={`truncate text-xs font-semibold ${
+                            isLight ? "text-[#0f172a]" : "text-white"
+                          }`}
+                        >
                           {profile.full_name || profile.email.split("@")[0]}
                         </div>
                         {roleBadgeLabel && (
-                          <div className="truncate text-[10px] text-[#7c7c86]">{roleBadgeLabel}</div>
+                          <div className={`truncate text-[10px] ${isLight ? "text-[#64748b]" : "text-[#7c7c86]"}`}>
+                            {roleBadgeLabel}
+                          </div>
                         )}
                       </div>
                       <ChevronUp
-                        className={`h-3.5 w-3.5 shrink-0 text-[#7c7c86] transition-transform ${
-                          userMenuOpen ? "rotate-180 text-white" : ""
+                        className={`h-3.5 w-3.5 shrink-0 transition-transform ${
+                          userMenuOpen
+                            ? isLight
+                              ? "rotate-180 text-[#0f172a]"
+                              : "rotate-180 text-white"
+                            : isLight
+                            ? "text-[#64748b]"
+                            : "text-[#7c7c86]"
                         }`}
                       />
                     </>
