@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { recordWebActivity } from "@/lib/activity";
 import { authorizeEngineRequest, buildFastApiHeaders } from "@/lib/engine-proxy";
 import { getFastApiConfig } from "@/lib/server-env";
 
@@ -36,6 +37,13 @@ export async function POST(request: NextRequest) {
       { status: engineResp.status }
     );
   }
+
+  void recordWebActivity(ctx.userId, "engine.database_query", {
+    email: ctx.email,
+    state: body.state || "All",
+    income: body.income_tier || "All",
+    query: body.search || "",
+  });
 
   return NextResponse.json(data);
 }

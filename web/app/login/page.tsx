@@ -672,7 +672,12 @@ function SignalLoginContent() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState(searchParams.get("error") || "");
+  const rawError = searchParams.get("error") || "";
+  const [errorMsg, setErrorMsg] = useState(
+    rawError === "suspended"
+      ? "Your account has been suspended by an administrator. Access has been revoked."
+      : rawError
+  );
   const [infoMsg, setInfoMsg] = useState(searchParams.get("message") || "");
 
   const photoRef = useRef<HTMLElement>(null);

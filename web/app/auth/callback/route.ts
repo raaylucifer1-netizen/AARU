@@ -32,34 +32,45 @@ export async function GET(request: NextRequest) {
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
-      const response = NextResponse.redirect(`${origin}${next}`);
-      if (next === "/admin" || next.startsWith("/admin/")) {
-        const {
-          data: { user },
-        } = await supabase.auth.getUser();
-        if (user && isFounderEmail(user.email)) {
-          const { data: prof } = await supabase
-            .from("profiles")
-            .select("system_role, is_suspended")
-            .eq("id", user.id)
-            .maybeSingle();
-          if (prof?.system_role === "founder_admin" && !prof.is_suspended) {
-            try {
-              const token = signVaultToken(user.id);
-              response.cookies.set(FOUNDER_VAULT_COOKIE, token, {
-                httpOnly: true,
-                sameSite: "lax",
-                secure: process.env.NODE_ENV === "production",
-                path: "/",
-                maxAge: FOUNDER_VAULT_TTL_SECONDS,
-              });
-            } catch {
-              // Fall back to FounderVaultGate if secret unavailable
-            }
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      if (user) {
+        const { data: prof } = await supabase
+          .from("profiles")
+          .select("system_role, is_suspended")
+          .eq("id", user.id)
+          .maybeSingle();
+
+        if (prof?.is_suspended) {
+          await supabase.auth.signOut();
+          return NextResponse.redirect(`${origin}/login?error=suspended`);
+        }
+
+        const response = NextResponse.redirect(`${origin}${next}`);
+        if (
+          (next === "/admin" || next.startsWith("/admin/")) &&
+          isFounderEmail(user.email) &&
+          prof?.system_role === "founder_admin"
+        ) {
+          try {
+            const token = signVaultToken(user.id);
+            response.cookies.set(FOUNDER_VAULT_COOKIE, token, {
+              httpOnly: true,
+              sameSite: "lax",
+              secure: process.env.NODE_ENV === "production",
+              path: "/",
+              maxAge: FOUNDER_VAULT_TTL_SECONDS,
+            });
+          } catch {
+            // Fall back to FounderVaultGate if secret unavailable
           }
         }
+        return response;
       }
-      return response;
+
+      return NextResponse.redirect(`${origin}${next}`);
     }
     return NextResponse.redirect(
       `${origin}/login?error=${encodeURIComponent(error.message)}`
@@ -69,6 +80,20 @@ export async function GET(request: NextRequest) {
   if (tokenHash && type) {
     const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
     if (!error) {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (user) {
+        const { data: prof } = await supabase
+          .from("profiles")
+          .select("is_suspended")
+          .eq("id", user.id)
+          .maybeSingle();
+        if (prof?.is_suspended) {
+          await supabase.auth.signOut();
+          return NextResponse.redirect(`${origin}/login?error=suspended`);
+        }
+      }
       return NextResponse.redirect(`${origin}${next}`);
     }
     return NextResponse.redirect(

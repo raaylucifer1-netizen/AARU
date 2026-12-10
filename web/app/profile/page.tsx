@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import ProfileClient from "@/components/ProfileClient";
 import { FOUNDER_VAULT_COOKIE, verifyVaultToken } from "@/lib/founderCrypto";
 import { isFounderEmail } from "@/lib/plans";
+import { resolveEffectiveRole } from "@/lib/roles";
 import type { ProfileRow, SubscriptionRow, UsageCreditsRow } from "@/lib/types";
 import { createClient, createServiceRoleClient } from "@/utils/supabase/server";
 
@@ -24,7 +25,7 @@ export default async function ProfilePage() {
     supabase.from("usage_credits").select("*").eq("user_id", user.id).maybeSingle(),
   ]);
 
-  const profile: ProfileRow = profileRow || {
+  const rawProfile: ProfileRow = profileRow || {
     id: user.id,
     email: user.email || "",
     full_name:
@@ -40,6 +41,18 @@ export default async function ProfilePage() {
     target_industry: null,
     system_role: "user",
     is_suspended: false,
+  };
+
+  if (rawProfile.is_suspended) {
+    redirect("/login?error=suspended");
+  }
+
+  const profile: ProfileRow = {
+    ...rawProfile,
+    system_role: resolveEffectiveRole(
+      rawProfile.system_role,
+      user.app_metadata?.system_role
+    ),
   };
 
   const subscription: SubscriptionRow = subRow || {

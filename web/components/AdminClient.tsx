@@ -17,6 +17,8 @@ import {
   X,
 } from "lucide-react";
 import GoldPasswordInput from "@/components/GoldPasswordInput";
+import PresenceHeartbeat from "@/components/PresenceHeartbeat";
+import { ROLE_DESCRIPTIONS, ROLE_LABELS, type SystemRole } from "@/lib/roles";
 
 interface AdminUserRow {
   user_id: string;
@@ -25,8 +27,10 @@ interface AdminUserRow {
   avatar_url: string | null;
   company_name: string | null;
   role_title: string | null;
-  system_role: "user" | "founder_admin";
+  system_role: SystemRole;
   is_suspended: boolean;
+  is_online: boolean;
+  last_seen_at: string | null;
   joined_at: string;
   plan_tier: "free" | "pro" | "business" | "enterprise" | "founder_pro";
   subscription_status: string;
@@ -36,6 +40,18 @@ interface AdminUserRow {
   total_simulations: number;
   total_interviews: number;
   total_focus_groups: number;
+}
+
+interface AuditHistoryRow {
+  id: string;
+  actor_id: string;
+  actor_email: string | null;
+  actor_name: string | null;
+  actor_role: SystemRole | null;
+  action: string;
+  category: "engine" | "moderation" | "vault" | "profile";
+  metadata: Record<string, unknown>;
+  created_at: string;
 }
 
 interface EngineHealthTelemetry {
@@ -124,19 +140,24 @@ export default function AdminClient({
 
   const [summary, setSummary] = useState({
     total_users: 0,
+    online_users: 0,
+    offline_users: 0,
     active_paid_subscriptions: 0,
     total_simulations_executed: 0,
     total_credits_circulating: 0,
     suspended_users: 0,
   });
   const [users, setUsers] = useState<AdminUserRow[]>([]);
-  const [logs, setLogs] = useState<Array<Record<string, unknown>>>([]);
+  const [logs, setLogs] = useState<AuditHistoryRow[]>([]);
   const [engineHealth, setEngineHealth] = useState<EngineHealthTelemetry | null>(null);
 
   // Filters
   const [searchQ, setSearchQ] = useState("");
   const [tierFilter, setTierFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [historyTab, setHistoryTab] = useState<"all" | "engine" | "moderation" | "vault" | "profile">("all");
+  const [historyActionFilter, setHistoryActionFilter] = useState("all");
+  const [historySearch, setHistorySearch] = useState("");
 
   // Custom Credit Modal State
   const [creditTarget, setCreditTarget] = useState<AdminUserRow | null>(null);
@@ -311,8 +332,22 @@ export default function AdminClient({
       ? ((summary.active_paid_subscriptions / summary.total_users) * 100).toFixed(1)
       : "0.0";
 
+  const filteredLogs = logs.filter((l) => {
+    if (historyTab !== "all" && l.category !== historyTab) return false;
+    if (historyActionFilter !== "all" && l.action !== historyActionFilter) return false;
+    if (historySearch.trim()) {
+      const q = historySearch.trim().toLowerCase();
+      const hay = `${l.action} ${l.actor_email || ""} ${l.actor_name || ""} ${l.actor_id} ${JSON.stringify(l.metadata || {})}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const actionOptions = Array.from(new Set(logs.map((l) => l.action))).sort();
+
   return (
     <>
+      <PresenceHeartbeat enabled />
       <style dangerouslySetInnerHTML={{ __html: APOGEE_ANIMATIONS_CSS }} />
 
       {/* APOGEE TOP NAVIGATION */}
@@ -548,7 +583,6 @@ export default function AdminClient({
             { label: "Total Accounts", value: summary.total_users },
             { label: "Paid Subscribers", value: summary.active_paid_subscriptions },
             { label: "Simulations Run", value: summary.total_simulations_executed },
-            { label: "Credits Circulating", value: summary.total_credits_circulating },
           ].map((kpi) => (
             <div
               key={kpi.label}
@@ -560,6 +594,21 @@ export default function AdminClient({
               </div>
             </div>
           ))}
+          <div className="rounded-[20px] border border-white/[0.06] bg-[rgba(17,16,15,0.45)] p-5 backdrop-blur-[20px]">
+            <div className="text-[12px] font-[450] text-white/60">Live Presence</div>
+            <div className="mt-2 flex items-baseline gap-2.5">
+              <span className="inline-flex items-center gap-1.5 text-[24px] leading-none font-[450] text-emerald-300">
+                <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
+                {summary.online_users}
+              </span>
+              <span className="text-[12px] text-white/50">Online</span>
+              <span className="text-white/25">&bull;</span>
+              <span className="text-[18px] leading-none font-[450] text-white/75">
+                {summary.offline_users}
+              </span>
+              <span className="text-[12px] text-white/50">Offline</span>
+            </div>
+          </div>
           <div className="rounded-[20px] border border-white/[0.06] bg-[rgba(17,16,15,0.45)] p-5 backdrop-blur-[20px]">
             <div className="text-[12px] font-[450] text-white/60">FastAPI AI Engine</div>
             <div className="mt-3 flex items-center gap-2 text-[15px] font-[450]">
@@ -714,7 +763,9 @@ export default function AdminClient({
                 className="rounded-[11px] border border-white/15 bg-[#0e101c] px-3 py-2 text-xs text-white outline-none"
               >
                 <option value="all">All Status</option>
-                <option value="active">Active</option>
+                <option value="online">Online Now</option>
+                <option value="offline">Offline</option>
+                <option value="active">Active (Not Suspended)</option>
                 <option value="suspended">Suspended</option>
               </select>
             </div>
@@ -745,28 +796,53 @@ export default function AdminClient({
                       <tr key={u.user_id} className="hover:bg-white/[0.03]">
                         <td className="py-3.5 pr-3">
                           <div className="flex items-center gap-2 font-[450] text-white">
+                            <span
+                              title={u.is_online ? "Online now" : "Offline"}
+                              className={`h-2 w-2 shrink-0 rounded-full ${
+                                u.is_suspended
+                                  ? "bg-red-400"
+                                  : u.is_online
+                                  ? "bg-emerald-400 shadow-[0_0_6px_#34d399]"
+                                  : "bg-white/25"
+                              }`}
+                            />
                             <span>{u.email}</span>
                           </div>
-                          <div className="mt-0.5 text-[11px] text-white/50">
-                            {u.full_name || "—"} {u.company_name ? `• ${u.company_name}` : ""}
+                          <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-white/50">
+                            <span>
+                              {u.full_name || "—"} {u.company_name ? `• ${u.company_name}` : ""}
+                            </span>
+                            <span>&bull;</span>
+                            <span className={u.is_online ? "text-emerald-300" : "text-white/40"}>
+                              {u.is_online
+                                ? "Online now"
+                                : u.last_seen_at
+                                ? `Offline (${String(u.last_seen_at).slice(0, 16).replace("T", " ")})`
+                                : "Offline"}
+                            </span>
                           </div>
                         </td>
                         <td className="py-3.5 pr-3">
                           <select
-                            disabled={isSelf || !isWhitelistedFounder}
+                            disabled={isSelf}
                             value={u.system_role}
                             onChange={(e) =>
                               moderateUser(u.user_id, { system_role: e.target.value })
                             }
                             className="rounded-[8px] border border-white/15 bg-[#0e101c] px-2 py-1 text-[11px] text-white disabled:opacity-60"
                           >
-                            <option value="user">user</option>
+                            <option value="user">User (Level 1)</option>
+                            <option value="work">Work (Level 2)</option>
+                            <option value="manager">Manager (Level 3)</option>
                             {isWhitelistedFounder && (
-                              <option value="founder_admin">founder_admin</option>
+                              <option value="founder_admin">Founder (Level 4)</option>
                             )}
                           </select>
+                          <div className="mt-1 text-[10px] text-white/45">
+                            {ROLE_DESCRIPTIONS[u.system_role] || ROLE_LABELS[u.system_role]}
+                          </div>
                           <div
-                            className={`mt-1 font-mono text-[10px] ${
+                            className={`mt-0.5 font-mono text-[10px] ${
                               u.is_suspended ? "text-red-300" : "text-emerald-300"
                             }`}
                           >
@@ -856,33 +932,124 @@ export default function AdminClient({
           </div>
         </section>
 
-        {/* IMMUTABLE ADMIN SECURITY AUDIT LOG FEED */}
+        {/* IMMUTABLE ADMIN SECURITY & WEB-WIDE WORK HISTORY FEED */}
         <section
           id="audit"
           className="rounded-[24px] border border-white/[0.06] bg-[rgba(17,16,15,0.45)] p-6 backdrop-blur-[20px] sm:rounded-[33px] sm:p-8"
         >
-          <div className="mb-4 flex items-center gap-2.5 text-[18px] font-[450] text-white">
-            <Activity className="h-5 w-5 text-white/80" />
-            <span>Security &amp; Administrative Audit Log Feed</span>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 text-[18px] font-[450] text-white">
+              <Activity className="h-5 w-5 text-white/80" />
+              <span>Security &amp; Web-Wide Work History</span>
+              <span className="rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 font-mono text-[11px] text-white/75">
+                {filteredLogs.length}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative">
+                <Search className="pointer-events-none absolute top-2.5 left-3 h-3.5 w-3.5 text-white/50" />
+                <input
+                  value={historySearch}
+                  onChange={(e) => setHistorySearch(e.target.value)}
+                  placeholder="Filter by email, product, action..."
+                  className="rounded-[11px] border border-white/15 bg-[rgba(10,7,7,0.4)] py-2 pr-3 pl-8 text-xs text-white outline-none placeholder:text-white/40 focus:border-white/45"
+                />
+              </div>
+
+              <select
+                value={historyActionFilter}
+                onChange={(e) => setHistoryActionFilter(e.target.value)}
+                className="rounded-[11px] border border-white/15 bg-[#0e101c] px-3 py-2 text-xs text-white outline-none"
+              >
+                <option value="all">All Work Types</option>
+                {actionOptions.map((act) => (
+                  <option key={act} value={act}>
+                    {act}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
-          <div className="max-h-64 space-y-1.5 overflow-y-auto font-mono text-[11px] text-white/65">
-            {logs.length === 0
-              ? "No audit events recorded yet."
-              : logs.map((l) => (
+
+          {/* SEGREGATION TAB BOX */}
+          <div className="mb-4 flex flex-wrap gap-1.5 rounded-[14px] border border-white/10 bg-[rgba(10,7,7,0.4)] p-1.5">
+            {(
+              [
+                { id: "all", label: "All History" },
+                { id: "engine", label: "AI & Simulations" },
+                { id: "moderation", label: "User Moderation" },
+                { id: "vault", label: "Vault & Neural Net" },
+                { id: "profile", label: "Profiles & Accounts" },
+              ] as const
+            ).map((tab) => {
+              const active = historyTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => {
+                    setHistoryTab(tab.id);
+                    setHistoryActionFilter("all");
+                  }}
+                  className={`cursor-pointer rounded-[10px] px-3 py-1.5 text-xs font-[450] transition-colors ${
+                    active
+                      ? "bg-[#E9E9E9] text-[#0A0707]"
+                      : "text-white/70 hover:bg-white/10 hover:text-white"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="max-h-80 space-y-1.5 overflow-y-auto font-mono text-[11px] text-white/65">
+            {filteredLogs.length === 0 ? (
+              <div className="py-6 text-center text-xs text-white/45">
+                No matching work or audit events found for this filter.
+              </div>
+            ) : (
+              filteredLogs.map((l) => {
+                const badgeStyle =
+                  l.category === "engine"
+                    ? "border-sky-400/30 bg-sky-500/15 text-sky-200"
+                    : l.category === "moderation"
+                    ? "border-amber-400/30 bg-amber-500/15 text-amber-200"
+                    : l.category === "vault"
+                    ? "border-purple-400/30 bg-purple-500/15 text-purple-200"
+                    : "border-emerald-400/30 bg-emerald-500/15 text-emerald-200";
+                return (
                   <div
-                    key={String(l.id)}
-                    className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] py-2"
+                    key={l.id}
+                    className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] py-2.5"
                   >
-                    <span>
-                      <b className="font-[450] text-white">{String(l.action)}</b> &bull; actor:{" "}
-                      {String(l.actor_id || "system").slice(0, 8)} &bull;{" "}
-                      <code className="text-white/75">{JSON.stringify(l.metadata)}</code>
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={`rounded-[6px] border px-2 py-0.5 text-[10px] uppercase ${badgeStyle}`}
+                      >
+                        {l.category}
+                      </span>
+                      <b className="font-[450] text-white">{l.action}</b>
+                      <span className="text-white/45">&bull;</span>
+                      <span className="text-white/80">
+                        {l.actor_email || l.actor_name || l.actor_id.slice(0, 8)}
+                      </span>
+                      {l.actor_role && (
+                        <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] uppercase text-white/70">
+                          {ROLE_LABELS[l.actor_role]}
+                        </span>
+                      )}
+                      <span className="text-white/45">&bull;</span>
+                      <code className="text-white/65">{JSON.stringify(l.metadata)}</code>
+                    </div>
                     <span className="text-[10px] text-white/45">
-                      {String(l.created_at || "").slice(0, 19)}
+                      {l.created_at.slice(0, 19).replace("T", " ")}
                     </span>
                   </div>
-                ))}
+                );
+              })
+            )}
           </div>
         </section>
       </div>

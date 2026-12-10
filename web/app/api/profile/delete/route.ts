@@ -20,6 +20,15 @@ export async function POST(request: NextRequest) {
     // Default to deleting research data only
   }
 
+  if (mode === "account") {
+    return NextResponse.json(
+      {
+        error: "Self-service account deletion is disabled by administrator policy.",
+      },
+      { status: 403 }
+    );
+  }
+
   // Delete all private research records under caller's RLS first
   await Promise.all([
     supabase.from("interview_chats").delete().eq("user_id", user.id),

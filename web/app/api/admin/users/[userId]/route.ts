@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { recordFounderAudit, requireFounderWithVault } from "@/lib/founderCrypto";
 import { isFounderEmail, VALID_PLAN_TIERS } from "@/lib/plans";
+import { normalizeSystemRole, VALID_SYSTEM_ROLES } from "@/lib/roles";
 import { createServiceRoleClient } from "@/utils/supabase/server";
 
 const UUID_RE =
@@ -37,9 +38,10 @@ export async function PATCH(
 
   if (
     typeof body.system_role === "string" &&
-    ["user", "founder_admin"].includes(body.system_role)
+    VALID_SYSTEM_ROLES.includes(normalizeSystemRole(body.system_role))
   ) {
-    if (body.system_role === "founder_admin") {
+    const nextRole = normalizeSystemRole(body.system_role);
+    if (nextRole === "founder_admin") {
       const { data: targetProf } = await admin
         .from("profiles")
         .select("email")
@@ -49,26 +51,60 @@ export async function PATCH(
         return NextResponse.json(
           {
             error:
-              "Security policy: Only authorized founder emails can hold founder_admin clearance.",
+              "Security policy: Only authorized founder emails can hold founder clearance.",
           },
           { status: 403 }
         );
       }
     }
-    if (userId === founder.userId && body.system_role !== "founder_admin") {
+    if (userId === founder.userId && nextRole !== "founder_admin") {
       return NextResponse.json(
         { error: "Cannot demote your own founder clearance from inside /admin." },
         { status: 400 }
       );
     }
-    profilePatch.system_role = body.system_role;
-    appliedChanges.system_role = body.system_role;
+    profilePatch.system_role = nextRole;
+    appliedChanges.system_role = nextRole;
   }
 
   if (Object.keys(profilePatch).length > 0) {
     const { error } = await admin.from("profiles").update(profilePatch).eq("id", userId);
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      // If Postgres profiles_system_role_check only allows user/founder_admin, persist work/manager in auth app_metadata
+      if (error.code === "23514" && typeof profilePatch.system_role === "string") {
+        const fallbackPatch = { ...profilePatch, system_role: "user" };
+        const { error: retryErr } = await admin
+          .from("profiles")
+          .update(fallbackPatch)
+          .eq("id", userId);
+        if (retryErr) {
+          return NextResponse.json({ error: retryErr.message }, { status: 500 });
+        }
+      } else {
+        return NextResponse.json({ error: error.message }, { status: 500 });
+      }
+    }
+
+    // Sync real Auth suspension ban + app_metadata role in Supabase Auth
+    const authPatch: {
+      ban_duration?: string;
+      app_metadata?: Record<string, unknown>;
+    } = {};
+
+    if (typeof body.is_suspended === "boolean") {
+      authPatch.ban_duration = body.is_suspended ? "876000h" : "none";
+    }
+    if (typeof appliedChanges.system_role === "string") {
+      const { data: authUserRes } = await admin.auth.admin.getUserById(userId);
+      const existingAppMeta =
+        (authUserRes?.user?.app_metadata as Record<string, unknown> | undefined) || {};
+      authPatch.app_metadata = {
+        ...existingAppMeta,
+        system_role: appliedChanges.system_role,
+      };
+    }
+    if (Object.keys(authPatch).length > 0) {
+      await admin.auth.admin.updateUserById(userId, authPatch);
     }
   }
 

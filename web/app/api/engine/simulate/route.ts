@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { recordWebActivity } from "@/lib/activity";
 import { authorizeEngineRequest, buildFastApiHeaders } from "@/lib/engine-proxy";
 import { getFastApiConfig } from "@/lib/server-env";
 
@@ -78,6 +79,14 @@ export async function POST(request: NextRequest) {
       .select("simulations_remaining, interviews_remaining, focus_groups_remaining")
       .eq("user_id", ctx.userId)
       .maybeSingle();
+
+    void recordWebActivity(ctx.userId, "engine.simulation_run", {
+      email: ctx.email,
+      product_name: productTitle,
+      price_inr: body.price_inr,
+      sample_size: body.sample_size,
+      target_age_group: body.target_age_group || "all",
+    });
 
     return NextResponse.json({
       simulation_id: data.simulation_id,

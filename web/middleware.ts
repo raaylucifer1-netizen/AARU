@@ -37,8 +37,40 @@ export async function middleware(request: NextRequest) {
   const isAuthenticated = Boolean(userId);
   const { pathname, search } = request.nextUrl;
 
-  if (pathname === "/api/health") {
+  if (pathname === "/api/health" || pathname === "/auth/signout") {
     return supabaseResponse;
+  }
+
+  let cachedProfile: { email?: string | null; system_role?: string | null; is_suspended?: boolean | null } | null = null;
+  if (isAuthenticated && userId) {
+    const { data: prof } = await supabase
+      .from("profiles")
+      .select("email, system_role, is_suspended")
+      .eq("id", userId)
+      .maybeSingle();
+    cachedProfile = prof;
+
+    if (prof?.is_suspended) {
+      if (pathname.startsWith("/api/")) {
+        return NextResponse.json(
+          {
+            error: "Account suspended. Access has been revoked by an administrator.",
+            code: "ACCOUNT_SUSPENDED",
+          },
+          { status: 403 }
+        );
+      }
+
+      await supabase.auth.signOut();
+      const loginUrl = request.nextUrl.clone();
+      loginUrl.pathname = "/login";
+      loginUrl.search = "?error=suspended";
+      const redirectResp = NextResponse.redirect(loginUrl);
+      for (const c of supabaseResponse.cookies.getAll()) {
+        redirectResp.cookies.set(c);
+      }
+      return redirectResp;
+    }
   }
 
   if (pathname.startsWith("/api/")) {
@@ -51,17 +83,11 @@ export async function middleware(request: NextRequest) {
 
     // Strict Gate 1 check inside middleware for all /api/admin/* endpoints
     if (pathname.startsWith("/api/admin")) {
-      const { data: prof } = await supabase
-        .from("profiles")
-        .select("email, system_role, is_suspended")
-        .eq("id", userId)
-        .maybeSingle();
-
       if (
-        !prof ||
-        prof.system_role !== "founder_admin" ||
-        prof.is_suspended ||
-        !isFounderEmail(prof.email)
+        !cachedProfile ||
+        cachedProfile.system_role !== "founder_admin" ||
+        cachedProfile.is_suspended ||
+        !isFounderEmail(cachedProfile.email)
       ) {
         return NextResponse.json(
           { error: "Forbidden: Founder Admin clearance required." },
@@ -93,17 +119,11 @@ export async function middleware(request: NextRequest) {
 
   // Strict Gate 1 check inside middleware for /admin routes: bounce non-founders straight back to /
   if (isAuthenticated && userId && (pathname === "/admin" || pathname.startsWith("/admin/"))) {
-    const { data: prof } = await supabase
-      .from("profiles")
-      .select("email, system_role, is_suspended")
-      .eq("id", userId)
-      .maybeSingle();
-
     if (
-      !prof ||
-      prof.system_role !== "founder_admin" ||
-      prof.is_suspended ||
-      !isFounderEmail(prof.email)
+      !cachedProfile ||
+      cachedProfile.system_role !== "founder_admin" ||
+      cachedProfile.is_suspended ||
+      !isFounderEmail(cachedProfile.email)
     ) {
       const studioUrl = request.nextUrl.clone();
       studioUrl.pathname = "/";

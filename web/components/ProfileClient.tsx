@@ -2,8 +2,9 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Save, ShieldAlert } from "lucide-react";
+import { ArrowLeft, Save } from "lucide-react";
 import FounderIdCard from "@/components/FounderIdCard";
+import PresenceHeartbeat from "@/components/PresenceHeartbeat";
 import { isFounderEmail, getPlanLabel } from "@/lib/plans";
 import type { ProfileRow, SubscriptionRow, UsageCreditsRow } from "@/lib/types";
 
@@ -45,8 +46,6 @@ export default function ProfileClient({
   const [saving, setSaving] = useState(false);
   const [statusMsg, setStatusMsg] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
-  const [confirmMode, setConfirmMode] = useState<"data_only" | "account" | null>(null);
-  const [deleting, setDeleting] = useState(false);
 
   async function saveProfile(e: React.FormEvent) {
     e.preventDefault();
@@ -77,37 +76,9 @@ export default function ProfileClient({
     }
   }
 
-  async function handleDelete(mode: "data_only" | "account") {
-    setDeleting(true);
-    setErrorMsg("");
-    setStatusMsg("");
-    try {
-      const res = await fetch("/api/profile/delete", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setErrorMsg(data.error || `Deletion request failed (HTTP ${res.status}).`);
-        setConfirmMode(null);
-        return;
-      }
-      if (mode === "account") {
-        window.location.href = "/login?message=" + encodeURIComponent("Account permanently deleted.");
-        return;
-      }
-      setStatusMsg(data.message || "All simulation data removed.");
-      setConfirmMode(null);
-    } catch {
-      setErrorMsg("Unable to reach the Studio server during deletion request.");
-    } finally {
-      setDeleting(false);
-    }
-  }
-
   return (
     <div className="min-h-screen bg-[#050505] px-4 py-8 text-[#f5f5f7]">
+      <PresenceHeartbeat enabled />
       <div className="mx-auto max-w-3xl space-y-6">
         <div className="flex items-center justify-between">
           <Link
@@ -268,7 +239,7 @@ export default function ProfileClient({
                 Privacy &amp; Data Sovereignty Controls
               </h2>
               <p className="mt-1 text-xs leading-relaxed text-[#9a9aa3]">
-                In accordance with AARU India Privacy Policy Sections 5 &amp; 7, you retain full ownership of your inputs and simulation outputs. Export a complete JSON copy or purge your records anytime.
+                In accordance with AARU India Privacy Policy Sections 5 &amp; 7, you retain full ownership of your inputs and simulation outputs. Your account ID remains preserved for workspace integrity.
               </p>
             </div>
             <Link
@@ -278,45 +249,6 @@ export default function ProfileClient({
               Read Privacy Policy
             </Link>
           </div>
-
-          <div className="flex flex-wrap gap-3 pt-2">
-            <button
-              type="button"
-              onClick={() => setConfirmMode("account")}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-red-400/35 bg-red-500/10 px-4 py-2.5 text-xs font-semibold text-red-300 hover:bg-red-500/20"
-            >
-              <ShieldAlert className="h-3.5 w-3.5" />
-              <span>Delete Account Permanently</span>
-            </button>
-          </div>
-
-          {confirmMode && (
-            <div className="mt-4 rounded-xl border border-red-400/35 bg-red-950/25 p-4">
-              <p className="text-xs font-semibold text-red-200">
-                {confirmMode === "account"
-                  ? "Confirm permanent account deletion? All simulations, chats, focus groups, profile settings, and authentication login will be erased irreversibly."
-                  : "Confirm deletion of all simulations, interview transcripts, and focus groups? Your login account and profile will remain intact."}
-              </p>
-              <div className="mt-3 flex gap-2">
-                <button
-                  type="button"
-                  disabled={deleting}
-                  onClick={() => handleDelete(confirmMode)}
-                  className="cursor-pointer rounded-full bg-red-500 px-4 py-1.5 text-xs font-semibold text-white hover:bg-red-600 disabled:opacity-50"
-                >
-                  {deleting ? "Deleting..." : "Confirm Deletion"}
-                </button>
-                <button
-                  type="button"
-                  disabled={deleting}
-                  onClick={() => setConfirmMode(null)}
-                  className="cursor-pointer rounded-full border border-white/15 px-4 py-1.5 text-xs text-white hover:bg-white/5"
-                >
-                  Cancel
-                </button>
-              </div>
-            </div>
-          )}
         </section>
       </div>
     </div>

@@ -43,6 +43,7 @@ import type {
   SubscriptionRow,
   UsageCreditsRow,
 } from "@/lib/types";
+import PresenceHeartbeat from "@/components/PresenceHeartbeat";
 import { getPlanLabel, isFounderEmail } from "@/lib/plans";
 
 interface StudioWorkspaceProps {
@@ -2301,6 +2302,7 @@ export default function StudioWorkspace({
       )}
 
       <div className="relative z-10 flex h-full w-full overflow-hidden">
+        <PresenceHeartbeat enabled={isAuthenticated} />
       {/* COLLAPSIBLE AARU SIDEBAR: frosted glass over lake stage (theme-aware) */}
       <aside
         className={`relative flex h-full shrink-0 flex-col border-r backdrop-blur-[22px] transition-[width,background-color,color,border-color] duration-200 ${

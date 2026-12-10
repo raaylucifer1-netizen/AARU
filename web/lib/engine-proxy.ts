@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getFastApiConfig } from "@/lib/server-env";
 import { isFounderEmail } from "@/lib/plans";
+import { hasElevatedEngineAccess, resolveEffectiveRole } from "@/lib/roles";
 import { createClient } from "@/utils/supabase/server";
 
 export type CreditColumn =
@@ -47,14 +48,14 @@ export async function authorizeEngineRequest(
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("is_suspended")
+    .select("is_suspended, system_role")
     .eq("id", user.id)
     .maybeSingle();
 
   if (profile?.is_suspended) {
     return {
       errorResponse: NextResponse.json(
-        { error: "Account is suspended. Contact support@aaruindia.com." },
+        { error: "Account is suspended. Contact support@aaruindia.com.", code: "ACCOUNT_SUSPENDED" },
         { status: 403 }
       ),
     };
@@ -67,8 +68,13 @@ export async function authorizeEngineRequest(
     .maybeSingle();
 
   const isFounder = isFounderEmail(user.email);
+  const effectiveRole = resolveEffectiveRole(
+    profile?.system_role,
+    user.app_metadata?.system_role
+  );
+  const isUnlimited = isFounder || hasElevatedEngineAccess(effectiveRole);
 
-  const credits = isFounder
+  const credits = isUnlimited
     ? {
         simulations_remaining: 999999,
         interviews_remaining: 999999,
@@ -80,7 +86,7 @@ export async function authorizeEngineRequest(
         focus_groups_remaining: creditRow?.focus_groups_remaining ?? 1,
       };
 
-  if (!isFounder && requiredCreditColumn && credits[requiredCreditColumn] <= 0) {
+  if (!isUnlimited && requiredCreditColumn && credits[requiredCreditColumn] <= 0) {
     return {
       errorResponse: NextResponse.json(
         {

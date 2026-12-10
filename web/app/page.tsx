@@ -1,5 +1,6 @@
 import StudioWorkspace from "@/components/StudioWorkspace";
 import { isFounderEmail } from "@/lib/plans";
+import { hasElevatedEngineAccess, resolveEffectiveRole } from "@/lib/roles";
 import type {
   EngineToolId,
   FocusGroupRecord,
@@ -10,6 +11,7 @@ import type {
   UsageCreditsRow,
 } from "@/lib/types";
 import { createClient } from "@/utils/supabase/server";
+import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
@@ -107,7 +109,7 @@ export default async function StudioRootPage({
       .limit(8),
   ]);
 
-  const profile: ProfileRow = profileRow || {
+  const rawProfile: ProfileRow = profileRow || {
     id: user.id,
     email: user.email || "",
     full_name:
@@ -125,6 +127,16 @@ export default async function StudioRootPage({
     is_suspended: false,
   };
 
+  if (rawProfile.is_suspended) {
+    redirect("/login?error=suspended");
+  }
+
+  const appMeta = (claimsData?.claims?.app_metadata || {}) as Record<string, unknown>;
+  const profile: ProfileRow = {
+    ...rawProfile,
+    system_role: resolveEffectiveRole(rawProfile.system_role, appMeta.system_role),
+  };
+
   const subscription: SubscriptionRow = subRow || {
     plan_tier: "free",
     status: "active",
@@ -132,8 +144,9 @@ export default async function StudioRootPage({
   };
 
   const isFounder = isFounderEmail(profile.email || user.email);
+  const isUnlimited = isFounder || hasElevatedEngineAccess(profile.system_role);
 
-  const credits: UsageCreditsRow = isFounder
+  const credits: UsageCreditsRow = isUnlimited
     ? {
         simulations_remaining: 999999,
         interviews_remaining: 999999,

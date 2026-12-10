@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { recordWebActivity } from "@/lib/activity";
 import { authorizeEngineRequest, buildFastApiHeaders } from "@/lib/engine-proxy";
 import { getFastApiConfig } from "@/lib/server-env";
 
@@ -9,9 +10,9 @@ export async function POST(request: NextRequest) {
   let body: Record<string, unknown>;
   try {
     body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON payload." }, { status: 400 });
-  }
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON payload." }, { status: 400 });
+    }
 
   const { baseUrl } = getFastApiConfig();
   let engineResp: Response;
@@ -58,6 +59,12 @@ export async function POST(request: NextRequest) {
     .select("simulations_remaining, interviews_remaining, focus_groups_remaining")
     .eq("user_id", ctx.userId)
     .maybeSingle();
+
+  void recordWebActivity(ctx.userId, "engine.focus_group_run", {
+    email: ctx.email,
+    product: (body.product as Record<string, unknown>)?.product_name || "Focus Group",
+    panel_size: body.panel_size || 6,
+  });
 
   return NextResponse.json({
     focus_group_id: data.focus_group_id,

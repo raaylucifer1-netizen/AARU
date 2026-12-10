@@ -1,3 +1,5 @@
+import type { SystemRole } from "@/lib/roles";
+
 export type EngineToolId =
   | "adoption"
   | "interview"
@@ -13,7 +15,7 @@ export interface ProfileRow {
   company_name: string | null;
   role_title: string | null;
   target_industry: string | null;
-  system_role: "user" | "founder_admin";
+  system_role: SystemRole;
   is_suspended: boolean;
   created_at?: string;
 }
